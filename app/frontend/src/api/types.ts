@@ -154,12 +154,17 @@ export interface ChainBasket {
 }
 
 export interface BasketComparison {
+  forecastChain:string|null;
+  needs: Array<{ingredientId:number;name:string;unit:Unit;quantity:number}>;
+  manual: Array<{chainCode:string;ingredientId:number;title:string;packSize:number;priceRub:number}>;
+  origins: Array<{chainCode:string;ingredientId:number;store:string;url:string|null}>;
+  priceData: { mode: "demo" | "external"; city: string; stores: string[]; sources: string[] };
   chains: Array<{ code: string; name: string }>;
   itemsCount: number;
   baskets: ChainBasket[];
   recommended: { chainCode: string; totalRub: number; savingVsNextRub: number | null } | null;
   split: { chains: [string, string]; totalRub: number; savingRub: number } | null;
-  budget: { budgetRub: number; forecastRub: number; overBudgetRub: number; remainingRub: number; preliminary: boolean };
+  budget: { budgetRub: number; forecastRub: number | null; overBudgetRub: number | null; remainingRub: number | null; preliminary: boolean };
 }
 
 export interface Recommendation {
@@ -169,6 +174,7 @@ export interface Recommendation {
 }
 
 export interface Analysis {
+  provider: string;
   createdAt: string;
   recommendations: Recommendation[];
   disclaimer: string;

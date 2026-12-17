@@ -74,3 +74,9 @@ describe('budgetVerdict (FR-15)', () => {
     expect(budgetVerdict(9000, 9800, false)).toMatchObject({ overBudgetRub: 800, remainingRub: 0 });
   });
 });
+
+describe('unknown forecast', () => {
+  it('keeps an unknown basket cost distinct from a free purchase', () => {
+    expect(budgetVerdict(9000, null, true)).toEqual({ budgetRub: 9000, forecastRub: null, overBudgetRub: null, remainingRub: null, preliminary: true });
+  });
+});

@@ -27,7 +27,7 @@ function shelfPrice(value: number, weighed: boolean): number {
 
 async function seedCatalog() {
   if ((await prisma.dish.count()) > 0) {
-    console.log('Catalog already seeded, refreshing prices only');
+    console.log('Catalog already seeded');
     return;
   }
   await prisma.allergen.createMany({ data: allergens.map(([code, name]) => ({ code, name })) });
@@ -82,7 +82,7 @@ async function refreshPrices() {
   const now = Date.now();
   for (const c of chains) {
     await prisma.retailChain.upsert({ where: { code: c.code }, create: { code: c.code, name: c.name }, update: { name: c.name } });
-    await prisma.product.deleteMany({ where: { chainCode: c.code, ingredient: { name: { in: c.missing } } } });
+    await prisma.product.deleteMany({ where: { chainCode: c.code, sourceKind: 'demo', ingredient: { name: { in: c.missing } } } });
     for (const i of ingredients.filter((x) => !c.missing.includes(x.name))) {
       const weighed = isWeighed(i);
       const offer = {
@@ -98,7 +98,7 @@ async function refreshPrices() {
       };
       const ingredientId = ingredientIds.get(i.name)!;
       await prisma.product.upsert({
-        where: { chainCode_ingredientId: { chainCode: c.code, ingredientId } },
+        where: { chainCode_ingredientId_city_sourceKind: { chainCode: c.code, ingredientId, city: "Ижевск", sourceKind:"demo" } },
         create: { chainCode: c.code, ingredientId, ...offer },
         update: offer,
       });
@@ -119,13 +119,16 @@ async function seedDemoUser() {
       householdMembers: { create: { ...demoUser.member, isOwner: true } },
     },
   });
-  console.log(`Demo user: ${demoUser.email} / ${demoUser.password}`);
+  console.log(`Demo user: ${demoUser.email}`);
 }
 
 try {
   await seedCatalog();
-  await refreshPrices();
-  await seedDemoUser();
+  for (const {code, name} of chains) {
+    await prisma.retailChain.upsert({where:{code},create:{code,name},update:{name}});
+  }
+  if (process.env.PRICE_DATA_MODE === "demo") await refreshPrices();
+  if (process.env.PRICE_DATA_MODE === "demo") await seedDemoUser();
 } finally {
   await prisma.$disconnect();
 }

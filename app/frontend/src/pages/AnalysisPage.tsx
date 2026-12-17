@@ -21,8 +21,8 @@ export function AnalysisPage() {
     <div className="stack narrow">
       <header className="page__header page__header--row">
         <div>
-          <h1>ИИ-анализ рациона</h1>
-          <p className="muted">Отклонения по калориям и БЖУ считает сервер, агент формулирует рекомендации.</p>
+          <h1>Анализ рациона</h1>
+          <p className="muted">Показатели питания рассчитываются по вашему рациону.</p>
         </div>
         <button type="button" className="btn btn--primary" onClick={() => run.mutate()} disabled={run.isPending}>
           {run.isPending ? 'Анализируем…' : analysis ? 'Проанализировать заново' : 'Запустить анализ'}
@@ -46,6 +46,7 @@ export function AnalysisPage() {
 
       {analysis ? (
         <section className="card stack">
+          <Notice tone="info">{analysis.provider === "ollama" ? "Рекомендации локальной языковой модели" : "Расчётный анализ по правилам"}</Notice>
           <p className="small muted">Анализ от {formatDateTime(analysis.createdAt)}</p>
           <ul className="recommendations">
             {analysis.recommendations.map((r, i) => (

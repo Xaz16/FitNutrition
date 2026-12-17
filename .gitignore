@@ -7,3 +7,6 @@ coverage/
 *.zip
 output/
 .DS_Store
+
+.npm-cache/
+.npm-prefix/

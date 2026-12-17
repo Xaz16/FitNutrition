@@ -1,0 +1,16 @@
+{
+  "city": "Ижевск",
+  "chainCode": "magnit",
+  "store": "Ижевск, ш Воткинское, д 104",
+  "sourceUrl": "https://magnit.ru/product/9072651204-luk_repchatyy?shopCode=180042&shopType=1",
+  "observedAt": "2026-12-17T15:26:52.861Z",
+  "ingredient": "Лук репчатый",
+  "offer": {
+    "externalId": "9072651204-luk_repchatyy",
+    "title": "Лук репчатый",
+    "packSize": 700,
+    "packUnit": "G",
+    "priceRub": 41.99,
+    "inStock": true
+  }
+}

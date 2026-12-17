@@ -3,7 +3,7 @@ import { CurrentUserId } from '../auth/auth.guard.js';
 import { PlansService } from './plans.service.js';
 import { PlanInsightsService } from './plan-insights.service.js';
 import {
-  budgetSchema,
+  budgetSchema, choiceSchema, type ChoiceInput,
   createPlanSchema,
   ingredientId,
   mealId,
@@ -85,6 +85,12 @@ export class PlansController {
     @Body({ schema: shoppingMarkSchema }) body: ShoppingMarkInput,
   ) {
     return this.insights.mark(userId, id, ingredient, body);
+  }
+
+  @Put(':planId/baskets/choice')
+  choice(@CurrentUserId() userId: string, @Param('planId', { schema: planId }) id: string,
+    @Body({ schema: choiceSchema }) body: ChoiceInput) {
+    return this.insights.choice(userId, id, body);
   }
 
   @Get(':planId/baskets')

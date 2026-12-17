@@ -158,12 +158,13 @@ export function compareBaskets(
   now: Date,
 ): BasketComparison {
   const baskets = chainCodes.map((code) => chainBasket(code, needs, offers, now));
-  const recommended = recommend(baskets);
+  const recommended = needs.length ? recommend(baskets) : null;
   const split = recommended ? bestSplit(chainCodes, needs, offers, recommended.totalRub) : null;
   return { baskets, recommended, split };
 }
 
-export function budgetVerdict(budgetRub: number, forecastRub: number, preliminary: boolean) {
+export function budgetVerdict(budgetRub: number, forecastRub: number | null, preliminary: boolean) {
+  if (forecastRub === null) return { budgetRub, forecastRub: null, overBudgetRub: null, remainingRub: null, preliminary: true };
   const diff = roundRub(forecastRub - budgetRub);
   return {
     budgetRub,

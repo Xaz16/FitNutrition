@@ -1,0 +1,16 @@
+{
+  "city": "Ижевск",
+  "chainCode": "magnit",
+  "store": "Ижевск, ш Воткинское, д 104",
+  "sourceUrl": "https://magnit.ru/product/1000146531-tsar_khlopya_ovsyanye_gerkules_400g_briket_soyuzpishcheprom_20?shopCode=180042&shopType=1",
+  "observedAt": "2026-12-17T15:29:10.395Z",
+  "ingredient": "Овсяные хлопья",
+  "offer": {
+    "externalId": "1000146531-tsar_khlopya_ovsyanye_gerkules_400g_briket_soyuzpishcheprom_20",
+    "title": "Хлопья Царь овсяные Геркулес 400г",
+    "packSize": 400,
+    "packUnit": "G",
+    "priceRub": 52.99,
+    "inStock": true
+  }
+}

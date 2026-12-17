@@ -139,3 +139,19 @@ export function useRunAnalysis(planId: string) {
     onSuccess: (analysis) => client.setQueryData(keys.analysis(planId), analysis),
   });
 }
+
+export function usePriceChoice(planId:string) {
+  const client=useQueryClient();
+  return useMutation({
+    mutationFn:(body:{chainCode:string;ingredientId:number;offer:{title:string;packSize:number;priceRub:number}|null})=>
+      api<BasketComparison>('/plans/'+planId+'/baskets/choice',{method:'PUT',body}),
+    onSuccess:data=>client.setQueryData(keys.baskets(planId),data)
+  });
+}
+
+export function usePrices(city:string){
+  return useQuery({queryKey:['prices',city],queryFn:()=>api<Array<{
+    id:number;store:string;chain:string;title:string;ingredient:string;url:string|null;packSize:number;
+    unit:import('./types').Unit;priceRub:number;inStock:boolean;updated:string
+  }>>('/prices?city='+encodeURIComponent(city))});
+}

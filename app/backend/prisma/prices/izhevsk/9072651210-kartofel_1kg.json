@@ -1,0 +1,16 @@
+{
+  "city": "Ижевск",
+  "chainCode": "magnit",
+  "store": "Ижевск, ш Воткинское, д 104",
+  "sourceUrl": "https://magnit.ru/product/9072651210-kartofel_1kg?shopCode=180042&shopType=1",
+  "observedAt": "2026-12-17T15:26:47.190Z",
+  "ingredient": "Картофель",
+  "offer": {
+    "externalId": "9072651210-kartofel_1kg",
+    "title": "Картофель",
+    "packSize": 2000,
+    "packUnit": "G",
+    "priceRub": 99.98,
+    "inStock": true
+  }
+}

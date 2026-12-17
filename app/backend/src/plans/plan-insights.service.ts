@@ -1,12 +1,18 @@
-import { Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { num, numOrNull } from '../common/decimal.js';
 import { buildShoppingList, type ShoppingGroup } from '../domain/shopping-list.js';
 import { budgetVerdict, compareBaskets, type BasketNeed } from '../domain/basket.js';
 import { dayDeviation } from '../domain/day-deviation.js';
-import { AI_ADVISOR, AiAdvisorUnavailableError, MEDICAL_DISCLAIMER, type AiAdvisor, type Recommendation } from '../ai/ai-advisor.js';
+import {
+  AI_ADVISOR,
+  AiAdvisorUnavailableError,
+  MEDICAL_DISCLAIMER,
+  type AiAdvisor,
+  type Recommendation,
+} from '../ai/ai-advisor.js';
 import { PlanContextService, type PlanRow } from './plan-context.service.js';
-import type { ShoppingMarkInput } from './plans.schemas.js';
+import type { ChoiceInput, ShoppingMarkInput } from './plans.schemas.js';
 
 @Injectable()
 export class PlanInsightsService {
@@ -30,44 +36,101 @@ export class PlanInsightsService {
     await this.prisma.shoppingMark.upsert({
       where: { planId_ingredientId: { planId, ingredientId } },
       create: { planId, ingredientId, bought: input.bought ?? false, atHomeQty: input.atHomeQty ?? 0 },
-      update: { ...(input.bought !== undefined && { bought: input.bought }), ...(input.atHomeQty !== undefined && { atHomeQty: input.atHomeQty }) },
+      update: {
+        ...(input.bought !== undefined && { bought: input.bought }),
+        ...(input.atHomeQty !== undefined && { atHomeQty: input.atHomeQty }),
+      },
     });
     return this.buildList(plan);
   }
 
+  async choice(userId: string, planId: string, input: ChoiceInput) {
+    const plan = await this.context.plan(userId, planId);
+    const { settings } = await this.context.household(userId);
+    const { chainCode, ingredientId, offer } = input;
+    const item = (await this.buildList(plan)).flatMap((g) => g.lines).find((l) => l.ingredientId === ingredientId);
+    if (
+      !item ||
+      !(await this.prisma.retailChain.findUnique({ where: { code: chainCode } })) ||
+      (offer && item.unit === 'PCS' && !Number.isInteger(offer.packSize))
+    ) {
+      throw new BadRequestException({ code: 'INVALID_OFFER', message: 'Проверьте сеть, продукт и размер упаковки' });
+    }
+    const key = { planId, chainCode, city: settings.city, ingredientId };
+    if (offer) {
+      await this.prisma.planPrice.upsert({
+        where: { planId_chainCode_city_ingredientId: key },
+        create: { ...key, ...offer },
+        update: { ...offer, priceUpdatedAt: new Date() },
+      });
+    } else {
+      await this.prisma.planPrice.deleteMany({ where: key });
+    }
+    return this.baskets(userId, planId);
+  }
+
   async baskets(userId: string, planId: string) {
     const plan = await this.context.plan(userId, planId);
+    const { settings } = await this.context.household(userId);
+    const mode = process.env.PRICE_DATA_MODE === 'demo' ? 'demo' : 'external';
     const groups = await this.buildList(plan);
     const needs: BasketNeed[] = groups
       .flatMap((g) => g.lines)
       .filter((l) => !l.bought && l.toBuy > 0)
       .map((l) => ({ ingredientId: l.ingredientId, name: l.name, unit: l.unit, quantity: l.toBuy }));
-    const [chains, products] = await Promise.all([
+    const [chains, products, choices] = await Promise.all([
       this.prisma.retailChain.findMany({ orderBy: { name: 'asc' } }),
-      this.prisma.product.findMany({ where: { ingredientId: { in: needs.map((n) => n.ingredientId) } } }),
+      this.prisma.product.findMany({
+        where: { ingredientId: { in: needs.map((n) => n.ingredientId) }, city: settings.city, sourceKind: mode },
+      }),
+      this.prisma.planPrice.findMany({
+        where: { planId, city: settings.city, ingredientId: { in: needs.map((n) => n.ingredientId) } },
+      }),
     ]);
+    const manual = choices.map((c) => ({
+      ...c,
+      packSize: num(c.packSize),
+      priceRub: num(c.priceRub),
+      packUnit: needs.find((n) => n.ingredientId === c.ingredientId)!.unit,
+      inStock: true,
+    }));
     const comparison = compareBaskets(
       chains.map((c) => c.code),
       needs,
-      products.map((p) => ({
-        chainCode: p.chainCode,
-        ingredientId: p.ingredientId,
-        title: p.title,
-        packSize: num(p.packSize),
-        packUnit: p.packUnit,
-        priceRub: num(p.priceRub),
-        inStock: p.inStock,
-        priceUpdatedAt: p.priceUpdatedAt,
-      })),
+      [
+        ...manual,
+        ...products.map((p) => ({
+          chainCode: p.chainCode,
+          ingredientId: p.ingredientId,
+          title: p.title,
+          packSize: num(p.packSize),
+          packUnit: p.packUnit,
+          priceRub: num(p.priceRub),
+          inStock: p.inStock,
+          priceUpdatedAt: p.priceUpdatedAt,
+        })),
+      ],
       new Date(),
     );
-    const cheapestAny = [...comparison.baskets].sort((a, b) => a.totalRub - b.totalRub)[0];
-    const forecast = comparison.recommended?.totalRub ?? cheapestAny?.totalRub ?? 0;
+    const bestPartial = comparison.baskets
+      .filter((b) => b.lines.length)
+      .sort((a, b) => b.lines.length - a.lines.length || a.totalRub - b.totalRub)[0];
+    const forecast = needs.length === 0 ? 0 : (comparison.recommended?.totalRub ?? bestPartial?.totalRub ?? null);
     return {
       chains: chains.map((c) => ({ code: c.code, name: c.name })),
       itemsCount: needs.length,
+      needs,
+      manual,
+      forecastChain: comparison.recommended?.chainCode ?? bestPartial?.chainCode ?? null,
+      origins: products.map((p) => ({ chainCode: p.chainCode, ingredientId: p.ingredientId, store: p.store, url: p.sourceUrl })),
+      priceData: {
+        mode,
+        city: settings.city,
+        stores: [...new Set(products.map((p) => p.store))],
+        sources: [...new Set(products.map((p) => p.sourceUrl).filter(Boolean))],
+      },
       ...comparison,
-      budget: budgetVerdict(num(plan.budgetRub), forecast, comparison.recommended === null),
+      budget: budgetVerdict(num(plan.budgetRub), forecast, needs.length > 0 && comparison.recommended === null),
     };
   }
 
@@ -77,7 +140,14 @@ export class PlanInsightsService {
       where: { planId, status: 'READY' },
       orderBy: { createdAt: 'desc' },
     });
-    return latest ? { createdAt: latest.createdAt, recommendations: latest.recommendations, disclaimer: MEDICAL_DISCLAIMER } : null;
+    return latest
+      ? {
+          provider: latest.provider,
+          createdAt: latest.createdAt,
+          recommendations: latest.recommendations,
+          disclaimer: MEDICAL_DISCLAIMER,
+        }
+      : null;
   }
 
   async analyse(userId: string, planId: string) {
@@ -117,9 +187,14 @@ export class PlanInsightsService {
     }
     const safe = recommendations.filter((r) => r.dishId === null || catalogDishIds.has(r.dishId));
     const saved = await this.prisma.aiAnalysis.create({
-      data: { planId, status: 'READY', recommendations: safe as unknown as object[] },
+      data: {
+        planId,
+        provider: process.env.AI_ADVISOR_MODE === 'ollama' ? 'ollama' : 'rules',
+        status: 'READY',
+        recommendations: safe as unknown as object[],
+      },
     });
-    return { createdAt: saved.createdAt, days, recommendations: safe, disclaimer: MEDICAL_DISCLAIMER };
+    return { provider: saved.provider, createdAt: saved.createdAt, days, recommendations: safe, disclaimer: MEDICAL_DISCLAIMER };
   }
 
   private async buildList(plan: PlanRow): Promise<ShoppingGroup[]> {

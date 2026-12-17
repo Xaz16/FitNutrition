@@ -9,18 +9,18 @@ const pct = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDi
 const MACRO_ADVICE = {
   protein: {
     label: 'белка',
-    low: 'Добавьте блюдо с птицей, рыбой или творогом из каталога.',
-    high: 'Замените одно мясное блюдо на овощное или крупяное.',
+    low: 'Проверьте блюда дня по показателю белка и выберите подходящую замену из доступных альтернатив.',
+    high: 'Выберите доступную замену с меньшим содержанием белка, сохранив калорийность.',
   },
   fat: {
     label: 'жиров',
-    low: 'Можно добавить немного растительного масла или орехов, если нет аллергии.',
+    low: 'Проверьте содержание жиров в рецептах и доступных альтернативах.',
     high: 'Замените самое калорийное блюдо дня на более лёгкое того же приёма пищи.',
   },
   carbs: {
     label: 'углеводов',
-    low: 'Добавьте гарнир из крупы или цельнозерновой хлеб.',
-    high: 'Уменьшите порцию гарнира или замените выпечку на овощи.',
+    low: 'Проверьте содержание углеводов в рецептах и доступных альтернативах.',
+    high: 'Рассмотрите доступную замену с меньшим содержанием углеводов.',
   },
 } as const;
 
@@ -59,7 +59,7 @@ function macroRecommendation(days: DayDeviation[], macro: Macro): Recommendation
   };
 }
 
-export class StubAiAdvisor implements AiAdvisor {
+export class RuleBasedAdvisor implements AiAdvisor {
   async recommend({ days }: AdvisorInput): Promise<Recommendation[]> {
     if (days.length === 0) {
       return [];
@@ -94,3 +94,6 @@ export class UnavailableAiAdvisor implements AiAdvisor {
     throw new AiAdvisorUnavailableError('LLM provider did not respond');
   }
 }
+
+// Compatibility with the lab2 import name.
+export { RuleBasedAdvisor as StubAiAdvisor };

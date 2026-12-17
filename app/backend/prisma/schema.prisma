@@ -178,6 +178,7 @@ model MealPlan {
   meals           PlannedMeal[]
   shoppingMarks   ShoppingMark[]
   analyses        AiAnalysis[]
+  priceChoices PlanPrice[]
 
   @@index([userId])
 }
@@ -226,10 +227,17 @@ model Product {
   chain          RetailChain @relation(fields: [chainCode], references: [code])
   ingredient     Ingredient  @relation(fields: [ingredientId], references: [id])
 
-  @@unique([chainCode, ingredientId])
+  @@unique([chainCode, ingredientId, city, sourceKind], map: "Product_offer_key")
+  city String @default("Ижевск")
+  store String @default("Учебный магазин")
+  sourceKind String @default("demo")
+  sourceUrl String?
+  externalId String?
+
 }
 
 model AiAnalysis {
+  provider String @default("rules")
   id              String         @id @default(uuid()) @db.Uuid
   planId          String         @db.Uuid
   status          AnalysisStatus
@@ -238,4 +246,17 @@ model AiAnalysis {
   plan            MealPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@index([planId])
+}
+
+model PlanPrice {
+  planId String @db.Uuid
+  chainCode String
+  city String
+  ingredientId Int
+  title String
+  packSize Decimal @db.Decimal(8,1)
+  priceRub Decimal @db.Decimal(10,2)
+  priceUpdatedAt DateTime @updatedAt
+  plan MealPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  @@id([planId, chainCode, city, ingredientId])
 }

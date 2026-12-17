@@ -1,3 +1,4 @@
+process.env.PRICE_DATA_MODE = 'demo';
 import 'dotenv/config';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -94,6 +95,38 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
     expect(baskets.body.baskets).toHaveLength(5);
     expect(baskets.body.budget.budgetRub).toBe(7000);
 
+    const need = baskets.body.needs[0];
+    const path = '/api/plans/'+plan.body.id+'/baskets';
+    const body = {chainCode:'lenta',ingredientId:need.ingredientId,offer:{title:'Своя упаковка',priceRub:39.99,packSize:2}};
+    await api().put(path+'/choice').set(auth()).send({...body,offer:{...body.offer,priceRub:0}}).expect(400);
+    await api().put(path+'/choice').set(auth()).send(body).expect(200);
+    const saved = await api().get(path).set(auth()).expect(200);
+    expect(saved.body.manual).toHaveLength(1);
+    const chain = saved.body.baskets.find((b:{chainCode:string})=>b.chainCode==='lenta');
+    expect(chain.lines).toContainEqual(expect.objectContaining({title:body.offer.title,packs: Math.ceil(need.quantity/2)}));
+    const reset = await api().put(path+'/choice').set(auth()).send({...body,offer:null}).expect(200);
+    expect(reset.body.manual).toEqual([]);
+    expect(reset.body.budget).toEqual(baskets.body.budget);
+    process.env.PRICE_DATA_MODE='external';
+    try {
+      const external=await api().get(path).set(auth()).expect(200);
+      expect(external.body.priceData.mode).toBe('external');
+      expect(external.body.priceData.stores).not.toContain('Учебный магазин');
+      if(process.env.EXPECT_MAGNIT==='1'){
+        const db=app.get(PrismaService);
+        const count=await db.product.count({where:{chainCode:'magnit',sourceKind:'external',city:'Ижевск'}});
+        expect(count).toBeGreaterThan(0);
+        const catalog=await api().get('/api/prices').query({city:'Ижевск'}).set(auth()).expect(200);
+        expect(catalog.body.length).toBeGreaterThanOrEqual(count);
+        const otherCity=await api().get('/api/prices').query({city:'Тестовый город'}).set(auth()).expect(200);
+        expect(otherCity.body).toEqual([]);
+        const ids=external.body.needs.map((n:{ingredientId:number})=>n.ingredientId);
+        const matching=await db.product.count({where:{ingredientId:{in:ids},chainCode:'magnit',sourceKind:'external',city:'Ижевск',inStock:true}});
+        expect(external.body.baskets.find((b:{chainCode:string})=>b.chainCode==='magnit').lines).toHaveLength(matching);
+        expect(external.body.recommended).toBeNull();
+        if(matching)expect(external.body.budget.forecastRub).toBeGreaterThan(0);
+      }
+    } finally {process.env.PRICE_DATA_MODE='demo'}
     const analysis = await api().post(`/api/plans/${plan.body.id}/analysis`).set(auth()).expect(201);
     expect(analysis.body.recommendations.length).toBeGreaterThanOrEqual(3);
     expect(analysis.body.disclaimer).toContain('не являются медицинскими');

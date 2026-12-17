@@ -1,0 +1,16 @@
+{
+  "city": "Ижевск",
+  "chainCode": "magnit",
+  "store": "Ижевск, ш Воткинское, д 104",
+  "sourceUrl": "https://magnit.ru/product/3412070011-svekla?shopCode=180042&shopType=1",
+  "observedAt": "2026-12-17T15:27:00.386Z",
+  "ingredient": "Свёкла",
+  "offer": {
+    "externalId": "3412070011-svekla",
+    "title": "Свекла",
+    "packSize": 600,
+    "packUnit": "G",
+    "priceRub": 29.99,
+    "inStock": true
+  }
+}

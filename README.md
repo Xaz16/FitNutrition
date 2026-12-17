@@ -1,5 +1,7 @@
 # Fit Nutrition Supply
 
+**ЛР3.** [Запуск, источники цен, ограничения и проверка](docs/lab3/README.md). Для демонстрации начните с `START-LR3.cmd`. Остальные инструкции ниже относятся к ЛР2.
+
 Web service that builds a meal plan from familiar dishes for 7–31 days, turns it into a shopping list and finds the cheapest basket across five Russian grocery chains (Lenta, Auchan, Perekrestok, Pyaterochka, Magnit).
 
 Course project for «Проектирование и конструирование программного обеспечения», ИжГТУ, group Б23-191-2: Чипига А. А., Фазлыев А. А.

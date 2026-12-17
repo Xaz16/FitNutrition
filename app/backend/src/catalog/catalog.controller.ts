@@ -21,6 +21,28 @@ export class CatalogController {
     return rows.map((i) => ({ id: i.id, name: i.name, category: i.category, baseUnit: i.baseUnit }));
   }
 
+  @Get('prices')
+  async prices(@Query({ schema: z.object({ city: z.string().trim().min(1).max(100) }) }) query: { city: string }) {
+    const rows = await this.prisma.product.findMany({
+      where: { city: query.city, sourceKind: 'external' },
+      include: { chain: true, ingredient: true },
+      orderBy: [{ chainCode: 'asc' }, { title: 'asc' }],
+    });
+    return rows.map((p) => ({
+      id: p.id,
+      store: p.store,
+      chain: p.chain.name,
+      title: p.title,
+      ingredient: p.ingredient.name,
+      url: p.sourceUrl,
+      packSize: num(p.packSize),
+      unit: p.packUnit,
+      priceRub: num(p.priceRub),
+      inStock: p.inStock,
+      updated: p.priceUpdatedAt,
+    }));
+  }
+
   @Get('chains')
   chains() {
     return this.prisma.retailChain.findMany({ orderBy: { name: 'asc' } });
