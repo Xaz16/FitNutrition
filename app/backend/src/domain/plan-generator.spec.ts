@@ -37,6 +37,19 @@ describe('generatePlan (FR-05, FR-06)', () => {
     }
   });
 
+  it.each([800, 1000, 1200, 1400, 1600])('keeps small norms within ±10 %% for every number of meals: %i kcal', (target) => {
+    const dishes = catalog(12);
+    const kcalById = new Map(dishes.map((d) => [d.id, d.kcalPerServing]));
+    for (const mealsPerDay of [3, 4, 5]) {
+      const result = generatePlan({ days: 31, mealsPerDay, dailyKcalTarget: target, repeatLimitPerWeek: 2, dishes, random: seeded(target) });
+      if (!result.ok) throw new Error('expected a plan');
+      for (let day = 0; day < 31; day++) {
+        const kcal = result.meals.filter((m) => m.dayIndex === day).reduce((sum, m) => sum + m.servings * kcalById.get(m.dishId)!, 0);
+        expect(Math.abs(kcal - target) / target).toBeLessThanOrEqual(DAILY_KCAL_TOLERANCE);
+      }
+    }
+  });
+
   it('never uses a dish more than twice in one calendar week over 14 days', () => {
     const result = generatePlan({ days: 14, mealsPerDay: 3, dailyKcalTarget: 2000, repeatLimitPerWeek: 2, dishes: catalog(8), random: seeded(3) });
     if (!result.ok) throw new Error('expected a plan');

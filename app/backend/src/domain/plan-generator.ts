@@ -43,6 +43,7 @@ export const PLAN_DAYS = { min: 7, max: 31 } as const;
 export const MEALS_PER_DAY = { min: 3, max: 5 } as const;
 export const SERVING_STEP = 0.25;
 export const DAILY_KCAL_TOLERANCE = 0.1;
+const BALANCE_MARGIN = 0.9;
 export const REPLACEMENT_KCAL_TOLERANCE = 0.15;
 
 const SLOT_LAYOUTS: Record<number, Array<[MealType, number]>> = {
@@ -83,6 +84,20 @@ export function weekOf(dayIndex: number): number {
   return Math.floor(dayIndex / 7);
 }
 
+function balanceDay(meals: GeneratedMeal[], kcalById: Map<number, number>, targetKcal: number): void {
+  const kcalOf = (m: GeneratedMeal) => m.servings * kcalById.get(m.dishId)!;
+  let diff = meals.reduce((sum, m) => sum + kcalOf(m), 0) - targetKcal;
+  while (Math.abs(diff) > targetKcal * DAILY_KCAL_TOLERANCE * BALANCE_MARGIN) {
+    const step = diff > 0 ? -SERVING_STEP : SERVING_STEP;
+    const best = meals
+      .filter((m) => m.servings + step >= SERVING_STEP)
+      .map((meal) => ({ meal, diff: diff + step * kcalById.get(meal.dishId)! }))
+      .sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff))[0];
+    if (!best || Math.abs(best.diff) >= Math.abs(diff)) return;
+    best.meal.servings += step;
+    diff = best.diff;
+  }
+}
 function shuffle<T>(items: T[], random: () => number): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -100,6 +115,7 @@ export function generatePlan(req: GenerationRequest): GenerationResult {
     byType.set(dish.mealType, [...(byType.get(dish.mealType) ?? []), dish]);
   }
 
+  const kcalById = new Map(req.dishes.map((d) => [d.id, d.kcalPerServing]));
   const usage = new Map<string, number>();
   const meals: GeneratedMeal[] = [];
   const unfilled: UnfilledSlot[] = [];
@@ -126,6 +142,7 @@ export function generatePlan(req: GenerationRequest): GenerationResult {
         servings: servingsFor(req.dailyKcalTarget * share, dish.kcalPerServing),
       });
     }
+    balanceDay(meals.filter((m) => m.dayIndex === dayIndex), kcalById, req.dailyKcalTarget);
   }
 
   return unfilled.length > 0 ? { ok: false, unfilled } : { ok: true, meals };
