@@ -339,7 +339,7 @@ function OfferList({ city }: { city: string }) {
   return (
     <details className="card">
       <summary style={{ cursor: "pointer" }}>
-        Магнит и Тау-Март · {prices.data.length} товаров · {city}
+        {[...new Set(prices.data.map((p) => p.chain))].join(", ")} · {prices.data.length} товаров · {city}
       </summary>
       <p className="small muted">На момент проверки товар можно было заказать онлайн. Остаток на полке не подтверждён.</p>
       <div style={{ overflowX: "auto" }}>

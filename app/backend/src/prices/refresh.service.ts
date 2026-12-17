@@ -1,14 +1,15 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnApplicationBootstrap } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { catalog, MagnitProvider, type Item } from './magnit.js';
 import { pages, TauProvider } from './taumart.js';
 import { importPrices } from './import-prices.js';
 import type { PriceProvider } from './price-provider.js';
 import { AuchanSource } from './catalog/auchan-source.js';
 import type { CatalogSource } from './catalog/catalog-source.js';
+import { MagnitSource } from './catalog/magnit-source.js';
 import { refreshCatalog } from './catalog/refresh-catalog.js';
 
+type CatalogChain = 'auchan' | 'magnit';
 const hour = 3600000;
 export function isDue(now: Date, last: Date | null) {
   return !last || now.getTime() - last.getTime() >= 24 * hour;
@@ -20,7 +21,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
   private busy = false;
   private closed = false;
   private log = new Logger('Prices');
-  private readonly catalogs: Record<'auchan', CatalogSource> = { auchan: new AuchanSource() };
+  private readonly catalogs: Record<CatalogChain, CatalogSource> = { auchan: new AuchanSource(), magnit: new MagnitSource() };
   constructor(private db: PrismaService) {}
   onApplicationBootstrap() {
     if (process.env.PRICE_DATA_MODE === 'demo' || process.env.PRICE_AUTO_REFRESH !== '1' || process.env.NODE_ENV === 'test')
@@ -45,7 +46,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
         async (tx) => {
           const last = await tx.priceRefresh.findFirst({ orderBy: { startedAt: 'desc' } });
           const oldest = await tx.product.findFirst({
-            where: { city: 'Ижевск', sourceKind: 'external', chainCode: { in: ['magnit', 'taumart'] } },
+            where: { city: 'Ижевск', sourceKind: 'external', chainCode: 'taumart' },
             orderBy: { priceUpdatedAt: 'asc' },
           });
           if (!isDue(startedAt, last?.startedAt ?? oldest?.priceUpdatedAt ?? null)) return false;
@@ -58,7 +59,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!claimed) return;
       const ids = new Map((await this.db.ingredient.findMany()).map((i) => [i.name, i.id]));
       const stats = { auchan: 0, magnit: 0, taumart: 0, failures: 0 };
-      for (const [chain, source] of Object.entries(this.catalogs) as ['auchan', CatalogSource][]) {
+      for (const [chain, source] of Object.entries(this.catalogs) as [CatalogChain, CatalogSource][]) {
         try {
           const result = await refreshCatalog(this.db, source);
           stats[chain] = result.products;
@@ -69,7 +70,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
         }
         if (this.closed) return;
       }
-      const collect = async (chain: 'magnit' | 'taumart', sources: [PriceProvider, number][]) => {
+      const collect = async (chain: 'taumart', sources: [PriceProvider, number][]) => {
         for (const [source, expected] of sources) {
           if (this.closed) return;
           try {
@@ -87,10 +88,6 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
       await collect(
         'taumart',
         Object.entries(pages).map(([p, map]) => [new TauProvider(p, ids), Object.keys(map).length]),
-      );
-      await collect(
-        'magnit',
-        (Object.keys(catalog) as Item[]).map((item) => [new MagnitProvider(item, ids.get(item) ?? 0), 1]),
       );
       if (!this.closed) await this.db.priceRefresh.update({ where: { startedAt }, data: { ...stats, finishedAt: new Date() } });
     } finally {

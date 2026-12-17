@@ -1,6 +1,6 @@
 import type { Unit } from '../../domain/shopping-list.js';
 import type { CatalogProduct } from './catalog-source.js';
-import { INGREDIENT_RULES } from './ingredient-rules.js';
+import type { IngredientRule } from './ingredient-rules.js';
 import { packInUnit, resolvePack, type PackResolution } from './pack.js';
 
 export interface CatalogIngredient {
@@ -14,9 +14,13 @@ export interface IngredientMatch {
   pack: PackResolution;
 }
 
-export function matchIngredient(product: CatalogProduct, ingredients: CatalogIngredient[]): IngredientMatch | null {
+export function matchIngredient(
+  product: CatalogProduct,
+  ingredients: CatalogIngredient[],
+  rules: Record<string, IngredientRule>,
+): IngredientMatch | null {
   for (const ingredient of ingredients) {
-    const rule = INGREDIENT_RULES[ingredient.name];
+    const rule = rules[ingredient.name];
     if (!rule?.categories.some((code) => product.categoryCodes.includes(code))) continue;
     if (!rule.include.test(product.title) || rule.exclude?.test(product.title)) continue;
     if (product.weightedPack) {

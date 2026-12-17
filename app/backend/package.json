@@ -23,8 +23,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "prices:taumart": "tsx prisma/taumart.ts",
-    "prices:auchan": "tsx prisma/auchan.ts",
-    "prices:magnit": "tsx prisma/magnit.ts",
+    "prices:auchan": "tsx prisma/store-catalog.ts auchan",
+    "prices:magnit": "tsx prisma/store-catalog.ts magnit",
     "prices:sync": "tsx prisma/sync-prices.ts",
     "test:integration": "vitest run --config vitest.config.integration.ts"
   },

@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { catalogSnapshotSchema, type CatalogSnapshot } from './catalog-snapshot.js';
+import { rulesFor } from './ingredient-rules.js';
 import { matchIngredient, type CatalogIngredient, type IngredientMatch } from './match-ingredient.js';
 import type { Pack } from './pack.js';
 
@@ -22,6 +23,7 @@ export async function saveCatalog(prisma: PrismaClient, input: CatalogSnapshot) 
   const { outlet } = snapshot;
   const scope = { chainCode: outlet.chainCode, city: outlet.city };
   const ingredients = await loadCatalogIngredients(prisma);
+  const rules = rulesFor(outlet.chainCode);
 
   return prisma.$transaction(
     async (tx) => {
@@ -30,7 +32,7 @@ export async function saveCatalog(prisma: PrismaClient, input: CatalogSnapshot) 
         throw new Error('Снимок старее уже сохранённых цен');
       }
       const rows = snapshot.products.map((p): Prisma.StoreProductCreateManyInput => {
-        const match = matchIngredient(p, ingredients);
+        const match = matchIngredient(p, ingredients, rules);
         const pack = packOf(match, p.weightedPack, p.details?.netGrams ?? null);
         const old = previous.get(p.externalId);
         return {

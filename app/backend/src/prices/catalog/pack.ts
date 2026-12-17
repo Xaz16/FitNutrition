@@ -5,7 +5,7 @@ export interface Pack {
   unit: Unit;
 }
 
-const PACK = /(?:(\d+)\s*[хx×]\s*)?(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л|шт)\.?\s*$/iu;
+const PACK = /(?:(\d+)\s*(?:пак)?\s*[хx×*]\s*)?(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л|шт)\.?(?:\s+в ассортименте)?\s*$/iu;
 const SCALE: Record<string, [number, Unit]> = {
   кг: [1000, 'G'],
   гр: [1, 'G'],

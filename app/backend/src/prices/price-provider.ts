@@ -7,12 +7,7 @@ export const priceSnapshotSchema = z.object({
   store: z.string().min(1).max(200),
   sourceUrl: z.url({ protocol: /^https?$/ }).refine((value) => {
     const url = new URL(value);
-    return (
-      !url.password &&
-      !url.username &&
-      (!url.search || (url.hostname === 'magnit.ru' && url.search === '?shopCode=180042&shopType=1')) &&
-      !url.hash
-    );
+    return !url.password && !url.username && !url.search && !url.hash;
   }),
   observedAt: z.iso.datetime({ offset: true }),
   offers: z

@@ -6,6 +6,8 @@ it.each([
   ['Гречка в пакетиках, 5х80 г', 400, 'G'],
   ['Яйцо С1, 10 шт', 10, 'PCS'],
   ['Масло, 1.8 л', 1800, 'ML'],
+  ['Гречка ядрица 5пак*80г', 400, 'G'],
+  ['Куриное яйцо C1 10шт в ассортименте', 10, 'PCS'],
 ])('reads the pack from "%s"', (text, size, unit) => expect(parsePack(text)).toEqual({ size, unit }));
 
 it.each([null, '', 'Бананы, вес', 'Молоко 2,5%', 'Сахар, 0 г'])('does not guess a pack from %o', (text) =>

@@ -6,6 +6,7 @@ import {
   type CatalogSource,
   type ProductDetails,
 } from './catalog-source.js';
+import { rulesFor, type IngredientRule } from './ingredient-rules.js';
 import { matchIngredient, type CatalogIngredient } from './match-ingredient.js';
 
 const DETAILED_PER_INGREDIENT = 5;
@@ -51,11 +52,16 @@ export interface CatalogSnapshot {
   products: (CatalogProduct & { details: ProductDetails | null })[];
 }
 
-function productsWorthDetailing(products: CatalogProduct[], ingredients: CatalogIngredient[], known: ReadonlySet<string>) {
+function productsWorthDetailing(
+  products: CatalogProduct[],
+  ingredients: CatalogIngredient[],
+  rules: Record<string, IngredientRule>,
+  known: ReadonlySet<string>,
+) {
   const conflicting: CatalogProduct[] = [];
   const comparable = new Map<number, { product: CatalogProduct; unitPrice: number }[]>();
   for (const product of products) {
-    const match = matchIngredient(product, ingredients);
+    const match = matchIngredient(product, ingredients, rules);
     if (!match) continue;
     if (match.pack.kind === 'conflict') conflicting.push(product);
     if (match.pack.kind !== 'known') continue;
@@ -90,7 +96,7 @@ export async function collectCatalog(
     }
   }
   const details = new Map<string, ProductDetails>();
-  for (const product of productsWorthDetailing([...products.values()], ingredients, known)) {
+  for (const product of productsWorthDetailing([...products.values()], ingredients, rulesFor(outlet.chainCode), known)) {
     try {
       details.set(product.externalId, await source.details(product));
     } catch (error) {

@@ -33,20 +33,36 @@ function Price({ item }: { item: CatalogItem }) {
   );
 }
 
+const CATALOG_CHAINS = { "": "Все сети", auchan: "Ашан", magnit: "Магнит" };
+
 export function CatalogPanel({ city }: { city: string }) {
   const [search, setSearch] = useState("");
+  const [chainCode, setChainCode] = useState("");
   const [page, setPage] = useState(1);
-  const catalog = useCatalog({ city, search: search.trim(), page });
+  const catalog = useCatalog({ city, search: search.trim(), chainCode, page });
   if (catalog.isError) return <ErrorNotice error={catalog.error} />;
-  if (!catalog.data || (!search && catalog.data.total === 0)) return null;
+  if (!catalog.data || (!search && !chainCode && catalog.data.total === 0)) return null;
   const { items, total, pages } = catalog.data;
   return (
     <details className="card">
-      <summary style={{ cursor: "pointer" }}>Каталог магазина · {total} товаров</summary>
+      <summary style={{ cursor: "pointer" }}>Каталог магазинов · {total} товаров</summary>
       <p className="small muted">
-        {items[0] && <>{items[0].store}. Проверено {formatDateTime(items[0].updated)}. </>}
-        Остаток указан на момент проверки.
+        Цены и остатки магазинов города {city} на момент проверки.
       </p>
+      <select
+        aria-label="Сеть"
+        value={chainCode}
+        onChange={(e) => {
+          setChainCode(e.target.value);
+          setPage(1);
+        }}
+      >
+        {Object.entries(CATALOG_CHAINS).map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
       <input
         type="search"
         aria-label="Найти товар в каталоге"
@@ -69,7 +85,7 @@ export function CatalogPanel({ city }: { city: string }) {
                     {item.title}
                   </a>
                   <div className="muted">
-                    {item.category}
+                    {item.chain} · {item.category} · {formatDateTime(item.updated)}
                     {item.rating !== null && <> · ★ {item.rating}</>}
                   </div>
                   <Nutrition item={item} />

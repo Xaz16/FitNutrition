@@ -118,25 +118,8 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
       const external=await api().get(path).set(auth()).expect(200);
       expect(external.body.priceData.mode).toBe('external');
       expect(external.body.priceData.stores).not.toContain('Учебный магазин');
-      if(process.env.EXPECT_MAGNIT==='1'){
-        const db=app.get(PrismaService);
-        const count=await db.product.count({where:{chainCode:'magnit',sourceKind:'external',city:'Ижевск'}});
-        expect(count).toBeGreaterThan(0);
-        const catalog=await api().get('/api/prices').query({city:'Ижевск'}).set(auth()).expect(200);
-        expect(catalog.body.length).toBeGreaterThanOrEqual(count);
-        const otherCity=await api().get('/api/prices').query({city:'Тестовый город'}).set(auth()).expect(200);
-        expect(otherCity.body).toEqual([]);
-        const ids=external.body.needs.map((n:{ingredientId:number})=>n.ingredientId);
-        const matching=await db.product.count({where:{ingredientId:{in:ids},chainCode:'magnit',sourceKind:'external',city:'Ижевск',inStock:true}});
-        expect(external.body.baskets.find((b:{chainCode:string})=>b.chainCode==='magnit').lines).toHaveLength(matching);
-        expect(external.body.recommended).toBeNull();
-        if(process.env.EXPECT_TAU==='1'){
-          expect(external.body.shared.count).toBeGreaterThan(0);
-          expect(external.body.shared.stores.map((s:{chainCode:string})=>s.chainCode).sort()).toEqual(['magnit','taumart']);
-          await api().get('/api/prices/history').set(auth()).expect(200);
-        }
-        if(matching)expect(external.body.budget.forecastRub).toBeGreaterThan(0);
-      }
+      const otherCity=await api().get('/api/prices').query({city:'Тестовый город'}).set(auth()).expect(200);
+      expect(otherCity.body).toEqual([]);
     } finally {process.env.PRICE_DATA_MODE='demo'}
     const analysis = await api().post(`/api/plans/${plan.body.id}/analysis`).set(auth()).expect(201);
     expect(analysis.body.recommendations.length).toBeGreaterThanOrEqual(3);
