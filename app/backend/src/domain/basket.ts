@@ -45,7 +45,20 @@ export interface SplitSuggestion {
   savingRub: number;
 }
 
+export function sharedItems(baskets:ChainBasket[]){
+  const active=baskets.filter(b=>b.lines.length);
+  if(active.length<2)return null;
+  const items=active[0].lines.filter(l=>active.every(b=>b.lines.some(x=>x.ingredientId===l.ingredientId && x.unit===l.unit)));
+  if(!items.length)return null;
+  const stores=active.map(b=>{
+    const lines=items.map(i=>b.lines.find(x=>x.ingredientId===i.ingredientId && x.unit===i.unit)!);
+    return {chainCode:b.chainCode,lines,totalRub:roundRub(lines.reduce((sum,l)=>sum+l.costRub,0))};
+  }).sort((a,b)=>a.totalRub-b.totalRub);
+  return {stores,count:items.length,differenceRub:roundRub(stores[1].totalRub-stores[0].totalRub)};
+}
+
 export interface BasketComparison {
+  shared:ReturnType<typeof sharedItems>;
   baskets: ChainBasket[];
   recommended: { chainCode: string; totalRub: number; savingVsNextRub: number | null } | null;
   split: SplitSuggestion | null;
@@ -160,7 +173,7 @@ export function compareBaskets(
   const baskets = chainCodes.map((code) => chainBasket(code, needs, offers, now));
   const recommended = needs.length ? recommend(baskets) : null;
   const split = recommended ? bestSplit(chainCodes, needs, offers, recommended.totalRub) : null;
-  return { baskets, recommended, split };
+  return { baskets, recommended, split, shared:sharedItems(baskets) };
 }
 
 export function budgetVerdict(budgetRub: number, forecastRub: number | null, preliminary: boolean) {

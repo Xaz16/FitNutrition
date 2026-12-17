@@ -1,0 +1,18 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/molochnaya-produkciya/smetana/",
+  "observedAt": "2026-12-17T15:45:58.940Z",
+  "offers": [
+    {
+      "externalId": "3380",
+      "title": "Сметана 15% 250 г Для всей семьи",
+      "priceRub": 72,
+      "packSize": 250,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Сметана 15%"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { RefreshService } from './prices/refresh.service.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogController } from './catalog/catalog.controller.js';
@@ -9,6 +10,6 @@ import { ProfileService } from './profile/profile.service.js';
 @Module({
   imports: [PrismaModule, AuthModule, PlansModule],
   controllers: [ProfileController, CatalogController],
-  providers: [ProfileService],
+  providers: [ProfileService,RefreshService],
 })
 export class AppModule {}

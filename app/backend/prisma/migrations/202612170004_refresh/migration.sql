@@ -1,0 +1,7 @@
+CREATE TABLE "PriceRefresh" (
+  "startedAt" TIMESTAMP(3) PRIMARY KEY,
+  "finishedAt" TIMESTAMP(3),
+  "magnit" INTEGER NOT NULL DEFAULT 0,
+  "taumart" INTEGER NOT NULL DEFAULT 0,
+  "failures" INTEGER NOT NULL DEFAULT 0
+);

@@ -124,6 +124,7 @@ async function seedDemoUser() {
 
 try {
   await seedCatalog();
+  await prisma.retailChain.upsert({where:{code:'taumart'},create:{code:'taumart',name:'Тау-Март'},update:{name:'Тау-Март'}});
   for (const {code, name} of chains) {
     await prisma.retailChain.upsert({where:{code},create:{code,name},update:{name}});
   }

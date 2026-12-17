@@ -1,0 +1,18 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/yayco-fasovannoe/kurinoe/",
+  "observedAt": "2026-12-17T15:45:54.671Z",
+  "offers": [
+    {
+      "externalId": "5180",
+      "title": "Яйцо 1-й категории коричневое Деревенское 10 шт. ПТФ Вараксино",
+      "priceRub": 113,
+      "packSize": 10,
+      "packUnit": "PCS",
+      "inStock": true,
+      "ingredient": "Яйцо куриное"
+    }
+  ]
+}

@@ -22,6 +22,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
+    "prices:taumart": "tsx prisma/taumart.ts",
     "prices:magnit": "tsx prisma/magnit.ts",
     "prices:sync": "tsx prisma/sync-prices.ts",
     "test:integration": "vitest run --config vitest.config.integration.ts"

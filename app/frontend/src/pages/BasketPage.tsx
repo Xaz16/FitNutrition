@@ -10,7 +10,7 @@ export function BasketPage() {
   const baskets = useBaskets(planId);
   const [open, setOpen] = useState<string | null>(null);
 
-  if (baskets.isPending) return <Loading label="Считаем корзины в пяти сетях…" />;
+  if (baskets.isPending) return <Loading label="Считаем корзины…" />;
   if (baskets.isError) return <ErrorNotice error={baskets.error} />;
 
   const data = baskets.data;
@@ -66,6 +66,7 @@ export function BasketPage() {
         )
       )}
 
+      {data.shared && data.shared.count < data.itemsCount && <SharedBasket data={data.shared} name={chainName} />}
       {data.split && (
         <Notice tone="info">
           <b>Совет:</b> купить часть в «{chainName(data.split.chains[0])}», часть в «{chainName(data.split.chains[1])}» —{" "}
@@ -355,5 +356,68 @@ function OfferList({ city }: { city: string }) {
         </table>
       </div>
     </details>
+  );
+}
+
+function SharedBasket({ data, name }: { data: NonNullable<BasketComparison["shared"]>; name: (code: string) => string }) {
+  const [first, second] = data.stores;
+  return (
+    <section className="card stack">
+      <h2>Одинаковый список в разных магазинах</h2>
+      <div className="budget__figures">
+        {data.stores.map((s) => (
+          <div key={s.chainCode}>
+            <span className="small muted">{name(s.chainCode)}</span>
+            <b>{formatRub(s.totalRub)}</b>
+          </div>
+        ))}
+      </div>
+      <p>
+        {data.differenceRub > 0 ? (
+          <>
+            В «{name(first.chainCode)}» на <b>{formatRub(data.differenceRub)}</b> дешевле, чем в «{name(second.chainCode)}».
+          </>
+        ) : (
+          "У двух лучших предложений одинаковая сумма."
+        )}
+      </p>
+      <div className="small muted">
+        Сравниваем только общие позиции ({data.count}). Для каждой сети берём целые упаковки. Доставка и скидки по карте не
+        учтены. Весовые товары могут изменить итог.
+      </div>
+      <details>
+        <summary style={{ cursor: "pointer" }}>Показать расчёт по продуктам</summary>
+        <div style={{ overflowX: "auto" }}>
+          <table className="table small">
+            <thead>
+              <tr>
+                <th>Продукт</th>
+                {data.stores.map((s) => (
+                  <th key={s.chainCode}>{name(s.chainCode)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {first.lines.map((l, i) => (
+                <tr key={l.ingredientId + "-" + l.unit}>
+                  <td>{l.name}</td>
+                  {data.stores.map((s) => {
+                    const x = s.lines[i];
+                    return (
+                      <td key={s.chainCode}>
+                        {formatRub(x.costRub)}
+                        <div className="muted">
+                          {x.packs} × {formatQty(x.packSize, x.unit)}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
   );
 }

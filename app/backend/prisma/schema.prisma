@@ -260,3 +260,11 @@ model PlanPrice {
   plan MealPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
   @@id([planId, chainCode, city, ingredientId])
 }
+
+model PriceRefresh {
+  startedAt DateTime @id
+  finishedAt DateTime?
+  magnit Int @default(0)
+  taumart Int @default(0)
+  failures Int @default(0)
+}

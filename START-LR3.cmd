@@ -6,6 +6,7 @@ docker info >nul 2>&1 || (echo Start Docker Desktop and wait for the Linux engin
 docker compose -p fitnutritionlr3 up -d --wait db || (echo Stop other PostgreSQL containers on port 5433. & goto fail)
 set "AI_ADVISOR_MODE=rules"
 set "PRICE_DATA_MODE=external"
+set "PRICE_AUTO_REFRESH=1"
 set "DATABASE_URL=postgresql://fns:fns@127.0.0.1:5433/fit_nutrition?schema=public"
 set "PORT=3000"
 set "API_URL=http://127.0.0.1:3000"
@@ -18,6 +19,7 @@ call node_modules\.bin\prisma.cmd generate || goto fail
 call npm.cmd run db:migrate || goto fail
 call npm.cmd run db:seed || goto fail
 call npm.cmd run prices:magnit || echo Some prices were not imported. Existing prices retained.
+call npm.cmd run prices:taumart || echo Existing prices retained.
 call npm.cmd run build || goto fail
 cd ..\frontend
 if not exist node_modules\.bin\vite.cmd call npm.cmd ci

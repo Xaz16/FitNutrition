@@ -1,0 +1,117 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/ovoschi-i-frukty/",
+  "observedAt": "2026-12-17T15:45:10.027Z",
+  "offers": [
+    {
+      "externalId": "3769",
+      "title": "Картофель ~1 кг",
+      "priceRub": 55,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Картофель"
+    },
+    {
+      "externalId": "3766",
+      "title": "Лук репчатый ~1 кг",
+      "priceRub": 69,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Лук репчатый"
+    },
+    {
+      "externalId": "3758",
+      "title": "Морковь свежая ~500 г",
+      "priceRub": 34.5,
+      "packSize": 500,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Морковь"
+    },
+    {
+      "externalId": "3776",
+      "title": "Капуста белокачанная ~2 кг свежий урожай",
+      "priceRub": 116,
+      "packSize": 2000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Капуста белокочанная"
+    },
+    {
+      "externalId": "4329",
+      "title": "Яблоки Свежий урожай ~1 кг",
+      "priceRub": 181,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Яблоко"
+    },
+    {
+      "externalId": "3786",
+      "title": "Апельсины ~1 кг",
+      "priceRub": 264,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Апельсин"
+    },
+    {
+      "externalId": "6571",
+      "title": "Помидоры свежие ~500 г",
+      "priceRub": 204.5,
+      "packSize": 500,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Помидоры"
+    },
+    {
+      "externalId": "3763",
+      "title": "Свекла свежая ~500 г",
+      "priceRub": 27.5,
+      "packSize": 500,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Свёкла"
+    },
+    {
+      "externalId": "3760",
+      "title": "Перец болгарский красный ~200 г",
+      "priceRub": 78,
+      "packSize": 200,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Перец болгарский"
+    },
+    {
+      "externalId": "4267",
+      "title": "Грецкий орех Крепкий орешек 150 г",
+      "priceRub": 146,
+      "packSize": 150,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Грецкие орехи"
+    },
+    {
+      "externalId": "4269",
+      "title": "Изюм золотой Крепкий орешек 280 г",
+      "priceRub": 218,
+      "packSize": 280,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Изюм"
+    },
+    {
+      "externalId": "11139",
+      "title": "Бананы ~500 г",
+      "priceRub": 118,
+      "packSize": 500,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Банан"
+    }
+  ]
+}

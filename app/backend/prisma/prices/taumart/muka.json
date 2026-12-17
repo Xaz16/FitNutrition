@@ -1,0 +1,18 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/bakaleya/muka/",
+  "observedAt": "2026-12-17T15:46:01.168Z",
+  "offers": [
+    {
+      "externalId": "2366",
+      "title": "Мука пшеничная хлебопекарная высшего сорта 2 кг Село Зелёное",
+      "priceRub": 111,
+      "packSize": 2000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Мука пшеничная"
+    }
+  ]
+}

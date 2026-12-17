@@ -1,0 +1,27 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/bakaleya/krupy/",
+  "observedAt": "2026-12-17T15:45:50.341Z",
+  "offers": [
+    {
+      "externalId": "4877",
+      "title": "Крупа гречневая 1 кг",
+      "priceRub": 123,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Гречка"
+    },
+    {
+      "externalId": "4881",
+      "title": "Рис длиннозерный шлифованный 1 кг",
+      "priceRub": 157,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Рис"
+    }
+  ]
+}

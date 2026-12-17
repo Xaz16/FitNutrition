@@ -21,6 +21,11 @@ export class CatalogController {
     return rows.map((i) => ({ id: i.id, name: i.name, category: i.category, baseUnit: i.baseUnit }));
   }
 
+  @Get('prices/history')
+  history(){
+    return this.prisma.priceRefresh.findMany({where:{startedAt:{gte:new Date(Date.now()-7*86400000)}},orderBy:{startedAt:'desc'}});
+  }
+
   @Get('prices')
   async prices(@Query({ schema: z.object({ city: z.string().trim().min(1).max(100) }) }) query: { city: string }) {
     const rows = await this.prisma.product.findMany({

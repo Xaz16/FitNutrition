@@ -1,4 +1,4 @@
-import { bestSplit, budgetVerdict, chainBasket, packsNeeded, recommend, type BasketNeed, type ChainBasket, type ChainOffer } from './basket.js';
+import { sharedItems, bestSplit, budgetVerdict, chainBasket, packsNeeded, recommend, type BasketNeed, type ChainBasket, type ChainOffer } from './basket.js';
 
 const now = new Date('2026-11-09T12:00:00Z');
 
@@ -79,4 +79,15 @@ describe('unknown forecast', () => {
   it('keeps an unknown basket cost distinct from a free purchase', () => {
     expect(budgetVerdict(9000, null, true)).toEqual({ budgetRub: 9000, forecastRub: null, overBudgetRub: null, remainingRub: null, preliminary: true });
   });
+});
+
+it('compares only identical needs, with package rounding and no empty chains',()=>{
+ const needs:BasketNeed[]=[1,2].map(ingredientId=>({ingredientId,name:String(ingredientId),quantity:1200,unit:'G'}));
+ const offers=[offer('a',1,55),offer('a',2,100),offer('b',1,99.98,{packSize:2000})];
+ const rows=['a','b','c'].map(code=>chainBasket(code,needs,offers,now));
+ const common=sharedItems(rows);
+ expect(common?.count).toBe(1);
+ expect(common?.stores.map(s=>s.totalRub)).toEqual([99.98,110]);
+ expect(common?.differenceRub).toBe(10.02);
+ expect(sharedItems([rows[0],rows[2]])).toBeNull();
 });

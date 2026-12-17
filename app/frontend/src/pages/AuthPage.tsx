@@ -32,7 +32,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <div className="auth">
       <form className="card auth__card" onSubmit={submit} noValidate>
         <h1 className="brand brand--large">Fit Nutrition Supply</h1>
-        <p className="muted">Рацион, список покупок и самая выгодная корзина в пяти сетях</p>
+        <p className="muted">Рацион, список покупок и сравнение цен в магазинах</p>
         <div className="tabs" role="tablist">
           <Link to="/login" className={`tabs__tab${isLogin ? ' tabs__tab--active' : ''}`} role="tab" aria-selected={isLogin}>
             Вход

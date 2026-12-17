@@ -79,7 +79,7 @@ export class PlanInsightsService {
       .filter((l) => !l.bought && l.toBuy > 0)
       .map((l) => ({ ingredientId: l.ingredientId, name: l.name, unit: l.unit, quantity: l.toBuy }));
     const [chains, products, choices] = await Promise.all([
-      this.prisma.retailChain.findMany({ orderBy: { name: 'asc' } }),
+      this.prisma.retailChain.findMany({ where:mode==='demo'?{code:{not:'taumart'}}:undefined,orderBy: { name: 'asc' } }),
       this.prisma.product.findMany({
         where: { ingredientId: { in: needs.map((n) => n.ingredientId) }, city: settings.city, sourceKind: mode },
       }),

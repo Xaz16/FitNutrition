@@ -1,5 +1,6 @@
 import { PriceProvider } from './price-provider.js';
 
+import { storePage } from './store-page.js';
 export const store = 'Ижевск, ш Воткинское, д 104';
 export const catalog = {
   Гречка: '3152910002-krupa_grechnevaya_1_sort_fasovannaya_800g',
@@ -59,24 +60,7 @@ export class MagnitProvider extends PriceProvider {
   }
   protected async read() {
     const sourceUrl = productUrl(this.item) + '?shopCode=180042&shopType=1';
-    const response = await fetch(sourceUrl, { redirect: 'error', signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const parts: Uint8Array[] = [];
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error('Пустой ответ');
-    let bytes = 0;
-    try {
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > 4_000_000) throw new Error('Слишком большая карточка');
-        parts.push(value);
-      }
-    } finally {
-      await reader.cancel();
-    }
-    const offer = parseProduct(Buffer.concat(parts).toString('utf8'), this.item, this.id);
+    const offer = parseProduct(await storePage(sourceUrl), this.item, this.id);
     return { city: 'Ижевск', store, sourceUrl, chainCode: 'magnit', observedAt: new Date().toISOString(), offers: [offer] };
   }
 }

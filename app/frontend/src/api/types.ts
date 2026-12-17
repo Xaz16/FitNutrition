@@ -154,6 +154,7 @@ export interface ChainBasket {
 }
 
 export interface BasketComparison {
+  shared:{count:number;differenceRub:number;stores:Pick<ChainBasket,'chainCode'|'lines'|'totalRub'>[]}|null;
   forecastChain:string|null;
   needs: Array<{ingredientId:number;name:string;unit:Unit;quantity:number}>;
   manual: Array<{chainCode:string;ingredientId:number;title:string;packSize:number;priceRub:number}>;

@@ -1,0 +1,18 @@
+{
+  "chainCode": "taumart",
+  "city": "Ижевск",
+  "store": "Тау-Март, доставка по Ижевску",
+  "sourceUrl": "https://taumart.ru/catalog/ptica-i-polufabrikaty-iz-pticy/kurinoe-file/",
+  "observedAt": "2026-12-17T15:45:52.555Z",
+  "offers": [
+    {
+      "externalId": "2235",
+      "title": "Филе цыпленка-бройлера охлажденное ~1 кг Глазовская птица",
+      "priceRub": 636,
+      "packSize": 1000,
+      "packUnit": "G",
+      "inStock": true,
+      "ingredient": "Куриное филе"
+    }
+  ]
+}

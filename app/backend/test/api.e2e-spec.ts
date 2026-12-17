@@ -1,5 +1,8 @@
+process.env.PRICE_AUTO_REFRESH = '0';
 process.env.PRICE_DATA_MODE = 'demo';
 import 'dotenv/config';
+import {importPrices} from '../src/prices/import-prices.js';
+import {PriceProvider} from '../src/prices/price-provider.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -124,11 +127,39 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
         const matching=await db.product.count({where:{ingredientId:{in:ids},chainCode:'magnit',sourceKind:'external',city:'Ижевск',inStock:true}});
         expect(external.body.baskets.find((b:{chainCode:string})=>b.chainCode==='magnit').lines).toHaveLength(matching);
         expect(external.body.recommended).toBeNull();
+        if(process.env.EXPECT_TAU==='1'){
+          expect(external.body.shared.count).toBeGreaterThan(0);
+          expect(external.body.shared.stores.map((s:{chainCode:string})=>s.chainCode).sort()).toEqual(['magnit','taumart']);
+          await api().get('/api/prices/history').set(auth()).expect(200);
+        }
         if(matching)expect(external.body.budget.forecastRub).toBeGreaterThan(0);
       }
     } finally {process.env.PRICE_DATA_MODE='demo'}
     const analysis = await api().post(`/api/plans/${plan.body.id}/analysis`).set(auth()).expect(201);
     expect(analysis.body.recommendations.length).toBeGreaterThanOrEqual(3);
     expect(analysis.body.disclaimer).toContain('не являются медицинскими');
+  });
+
+  it('retains the original price and timestamp after an outdated feed or failed request',async()=>{
+    const db=app.get(PrismaService);
+    const row=await db.product.findFirstOrThrow({where:{city:'Ижевск'}});
+    const city='e2e-'+Date.now();
+    class Feed extends PriceProvider {
+      constructor(private time:string,private priceRub:number){super()}
+      protected async read(){
+        if(!this.time)throw Error('HTTP 503');
+        return {city,chainCode:row.chainCode,store:'Test',sourceUrl:'https://example.org/item',observedAt:this.time,
+        offers:[{ingredientId:row.ingredientId,title:'Test',externalId:'1',packUnit:row.packUnit,packSize:1,inStock:true,priceRub:this.priceRub}]}
+      }
+    }
+    const now=new Date().toISOString();
+    try{
+      await importPrices(db,new Feed(now,89));
+      await expect(importPrices(db,new Feed('2020-01-01T00:00:00Z',1))).rejects.toThrow('старее');
+      await expect(importPrices(db,new Feed('',1))).rejects.toThrow('503');
+      const saved=await db.product.findFirstOrThrow({where:{city}});
+      expect(Number(saved.priceRub)).toBe(89);
+      expect(saved.priceUpdatedAt.toISOString()).toBe(now);
+    }finally{await db.product.deleteMany({where:{city}})}
   });
 });
