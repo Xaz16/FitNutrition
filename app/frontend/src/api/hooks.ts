@@ -155,3 +155,10 @@ export function usePrices(city:string){
     unit:import('./types').Unit;priceRub:number;inStock:boolean;updated:string
   }>>('/prices?city='+encodeURIComponent(city))});
 }
+
+export function useReferencePrices(){
+ return useQuery({queryKey:['priceReferences'],queryFn:()=>api<Array<{
+  ingredient:string;chain:string;title:string;priceRub:number;pricePerUnit:number;size:number;unit:import('./types').Unit;
+  url:string;observed:string;weighted:boolean;source:string
+ }>>('/prices/reference')});
+}

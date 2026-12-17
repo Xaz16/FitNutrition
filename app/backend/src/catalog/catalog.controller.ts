@@ -1,3 +1,4 @@
+import {readReferences} from '../prices/reference.js';
 import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,6 +21,9 @@ export class CatalogController {
     const rows = await this.prisma.ingredient.findMany({ orderBy: { name: 'asc' } });
     return rows.map((i) => ({ id: i.id, name: i.name, category: i.category, baseUnit: i.baseUnit }));
   }
+
+  @Get('prices/reference')
+  references(){return readReferences()}
 
   @Get('prices/history')
   history(){

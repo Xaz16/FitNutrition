@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { useBaskets, usePrices, usePriceChoice, useSetBudget } from "../api/hooks";
+import { useReferencePrices, useBaskets, usePrices, usePriceChoice, useSetBudget } from "../api/hooks";
 import type { BasketComparison, ChainBasket } from "../api/types";
 import { ErrorNotice, Field, Loading, Notice, NumberInput, fieldError } from "../components/ui";
 import { UNIT_LABEL, formatDateTime, formatQty, formatRub } from "../format";
@@ -40,6 +40,7 @@ export function BasketPage() {
           " Раскройте сеть и укажите цены с ценника или из каталога."}
       </Notice>
       {data.priceData.mode === "external" && <OfferList city={data.priceData.city} />}
+      {data.priceData.mode === "external" && <ReferencePrices needs={data.needs} />}
       <BudgetPanel planId={planId} budget={data.budget} />
 
       {data.itemsCount === 0 && <Notice tone="ok">Всё уже куплено или есть дома — покупать нечего.</Notice>}
@@ -321,7 +322,7 @@ function OfferList({ city }: { city: string }) {
       <summary style={{ cursor: "pointer" }}>
         Загруженные товары · {prices.data.length} · {city}
       </summary>
-      <p className="small muted">Цена и наличие на момент проверки. Откройте название для сверки с магазином.</p>
+      <p className="small muted">На момент проверки товар можно было заказать онлайн. Остаток на полке не подтверждён.</p>
       <div style={{ overflowX: "auto" }}>
         <table className="table small">
           <thead>
@@ -419,5 +420,141 @@ function SharedBasket({ data, name }: { data: NonNullable<BasketComparison["shar
         </div>
       </details>
     </section>
+  );
+}
+
+function ReferencePrices({ needs }: { needs: BasketComparison["needs"] }) {
+  const list = useReferencePrices();
+  const [chain, pick] = useState("");
+  const [search, query] = useState("");
+  const [only, filter] = useState(false);
+  if (list.isError) return <ErrorNotice error={list.error} />;
+  if (!list.data?.length) return null;
+  const chains = [...new Set(list.data.map((x) => x.chain))];
+  const estimate = needs.flatMap((n) => {
+    const ref = list.data.find((r) => r.chain === "Ашан" && r.ingredient === n.name && r.unit === n.unit);
+    if (!ref) return [];
+    const amount = ref.weighted ? n.quantity / ref.size : Math.ceil(n.quantity / ref.size - 1e-9);
+    return [
+      {
+        name: n.name,
+        qty: formatQty(n.quantity, n.unit),
+        purchase: ref.weighted ? "по весу" : amount + " × " + formatQty(ref.size, ref.unit),
+        cost: Math.round(ref.priceRub * amount * 100) / 100,
+      },
+    ];
+  });
+  const entries = list.data
+    .filter(
+      (x) =>
+        (!only || needs.some((n) => n.name === x.ingredient)) &&
+        (!chain || chain === x.chain) &&
+        (x.ingredient + " " + x.title).toLowerCase().includes(search.trim().toLowerCase()),
+    )
+    .sort((a, b) => a.ingredient.localeCompare(b.ingredient, "ru") || a.pricePerUnit - b.pricePerUnit);
+  return (
+    <details className="card">
+      <summary style={{ cursor: "pointer" }}>Цены для справки · {chains.join(", ")}</summary>
+      <p className="small">
+        Город и наличие в Ижевске не подтверждены. Эти цены не входят в бюджет и выбор магазина. Дата относится к проверке
+        источника.
+      </p>
+      {!chain && estimate.length > 0 && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>
+            Ашан · ориентир по списку: {formatRub(estimate.reduce((v, r) => v + r.cost, 0))} · {estimate.length} из {needs.length}{" "}
+            позиций
+          </summary>
+          <p className="small muted">
+            Справочная сумма без доставки. Штучные товары считаются упаковками, весовые по точной массе рецепта. Реальный шаг
+            заказа может отличаться.
+          </p>
+          <div style={{ overflow: "auto", maxHeight: "20rem" }}>
+            <table className="table small">
+              <thead>
+                <tr>
+                  <th>Продукт</th>
+                  <th>Нужно</th>
+                  <th>Расчёт</th>
+                  <th>Сумма</th>
+                </tr>
+              </thead>
+              <tbody>
+                {estimate.map((r) => (
+                  <tr key={r.name}>
+                    <td>{r.name}</td>
+                    <td>{r.qty}</td>
+                    <td>{r.purchase}</td>
+                    <td>{formatRub(r.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      <div className="row">
+        <select aria-label="Торговая сеть" value={chain} onChange={(e) => pick(e.target.value)}>
+          <option value="">Все сети</option>
+          {chains.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <input
+          type="search"
+          aria-label="Найти продукт"
+          placeholder="Например, рис"
+          value={search}
+          onChange={(e) => query(e.target.value)}
+        />
+        <label>
+          <input type="checkbox" checked={only} onChange={(e) => filter(e.target.checked)} /> Из списка покупок
+        </label>
+      </div>
+      {!entries.length ? (
+        <p>Нет подходящих товаров. Попробуйте изменить фильтры.</p>
+      ) : (
+        <div style={{ overflow: "auto", maxHeight: "28rem" }}>
+          <table className="table small">
+            <thead>
+              <tr>
+                <th>Товар</th>
+                <th>Цена</th>
+                <th>За кг, л или штуку</th>
+                <th>Источник</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((x) => (
+                <tr key={x.url}>
+                  <td>
+                    <a href={x.url} target="_blank" rel="noreferrer">
+                      {x.title}
+                    </a>
+                    <div className="muted">
+                      {x.chain} · {x.ingredient}
+                    </div>
+                  </td>
+                  <td>
+                    {formatRub(x.priceRub)}
+                    <div className="muted">
+                      {x.weighted ? "за " : ""}
+                      {formatQty(x.size, x.unit)}
+                    </div>
+                  </td>
+                  <td>
+                    {formatRub(x.pricePerUnit)} / {x.unit === "G" ? "кг" : x.unit === "ML" ? "л" : "шт"}
+                  </td>
+                  <td>
+                    {x.source}
+                    <div className="muted">{x.observed.split("-").reverse().join(".")}</div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
   );
 }

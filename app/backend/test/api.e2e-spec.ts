@@ -94,6 +94,9 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
     const list = await api().get(`/api/plans/${plan.body.id}/shopping-list`).set(auth()).expect(200);
     expect(list.body.length).toBeGreaterThan(0);
 
+    const reference=await api().get('/api/prices/reference').set(auth()).expect(200);
+    expect(reference.body.every((r:{localAvailability:unknown})=>r.localAvailability===null)).toBe(true);
+    expect(reference.body.some((r:{chain:string})=>r.chain==='Ашан')).toBe(true);
     const baskets = await api().get(`/api/plans/${plan.body.id}/baskets`).set(auth()).expect(200);
     expect(baskets.body.baskets).toHaveLength(5);
     expect(baskets.body.budget.budgetRub).toBe(7000);

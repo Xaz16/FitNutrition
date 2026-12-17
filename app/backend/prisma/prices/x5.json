@@ -1,0 +1,110 @@
+[
+  {
+    "chain": "Пятёрочка",
+    "ingredient": "Картофель",
+    "title": "Картофель",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 59.99,
+    "url": "https://5ka.ru/product/kartofel--769/",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Пятёрочка",
+    "ingredient": "Банан",
+    "title": "Бананы Global Village",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 174.99,
+    "url": "https://5ka.ru/product/banany-global-village--809/",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Перекрёсток",
+    "ingredient": "Банан",
+    "title": "Бананы",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 159.99,
+    "url": "https://www.perekrestok.ru/product/banany--3757",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Перекрёсток",
+    "ingredient": "Картофель",
+    "title": "Картофель",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 39.99,
+    "url": "https://www.perekrestok.ru/product/kartofel--769",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Пятёрочка",
+    "ingredient": "Морковь",
+    "title": "Морковь",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 33.99,
+    "url": "https://5ka.ru/product/morkov--2138999/",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Перекрёсток",
+    "ingredient": "Лук репчатый",
+    "title": "Лук репчатый",
+    "size": 1000,
+    "unit": "G",
+    "priceRub": 55.99,
+    "url": "https://www.perekrestok.ru/product/luk-repchatyy--45463",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": true
+  },
+  {
+    "chain": "Перекрёсток",
+    "ingredient": "Гречка",
+    "title": "Крупа гречневая продел, 900г",
+    "size": 900,
+    "unit": "G",
+    "priceRub": 34.99,
+    "url": "https://www.perekrestok.ru/product/krupa-grechnevaya-prodel-900g--3232738",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": false
+  },
+  {
+    "chain": "Пятёрочка",
+    "ingredient": "Рис",
+    "title": "Рис круглозернистый шлифованный 900г",
+    "size": 900,
+    "unit": "G",
+    "priceRub": 27.99,
+    "url": "https://5ka.ru/product/ris-kruglozernistyy-shlifovannyy-900g--3231277/",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": false
+  },
+  {
+    "chain": "Пятёрочка",
+    "ingredient": "Овсяные хлопья",
+    "title": "Хлопья овсяные Мистраль цельнозерновые, 400г",
+    "size": 400,
+    "unit": "G",
+    "priceRub": 124.99,
+    "url": "https://5ka.ru/product/khlopya-ovsyanye-mistral-tselnozernovye-400g--3634076/",
+    "observed": "2026-12-17",
+    "source": "Карточка",
+    "weighted": false
+  }
+]
