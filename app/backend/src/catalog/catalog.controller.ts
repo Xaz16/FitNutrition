@@ -1,10 +1,18 @@
 import {readReferences} from '../prices/reference.js';
 import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
+import { searchCatalog } from '../prices/catalog/search-catalog.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { num, numOrNull } from '../common/decimal.js';
 
 const dishId = z.coerce.number().int().positive();
+const catalogQuery = z.object({
+  city: z.string().trim().min(1).max(100),
+  search: z.string().trim().max(100).optional(),
+  chainCode: z.string().max(50).optional(),
+  ingredientId: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
 const servingsQuery = z.object({ servings: z.coerce.number().min(0.25).max(48).optional() });
 
 @Controller()
@@ -28,6 +36,11 @@ export class CatalogController {
   @Get('prices/history')
   history(){
     return this.prisma.priceRefresh.findMany({where:{startedAt:{gte:new Date(Date.now()-7*86400000)}},orderBy:{startedAt:'desc'}});
+  }
+
+  @Get('prices/catalog')
+  searchCatalog(@Query({ schema: catalogQuery }) query: z.infer<typeof catalogQuery>) {
+    return searchCatalog(this.prisma, query);
   }
 
   @Get('prices')

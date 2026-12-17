@@ -11,6 +11,7 @@ import {
   type AiAdvisor,
   type Recommendation,
 } from '../ai/ai-advisor.js';
+import { catalogOffers } from '../prices/catalog/catalog-offers.js';
 import { PlanContextService, type PlanRow } from './plan-context.service.js';
 import type { ChoiceInput, ShoppingMarkInput } from './plans.schemas.js';
 
@@ -78,7 +79,7 @@ export class PlanInsightsService {
       .flatMap((g) => g.lines)
       .filter((l) => !l.bought && l.toBuy > 0)
       .map((l) => ({ ingredientId: l.ingredientId, name: l.name, unit: l.unit, quantity: l.toBuy }));
-    const [chains, products, choices] = await Promise.all([
+    const [chains, products, choices, catalog] = await Promise.all([
       this.prisma.retailChain.findMany({ where:mode==='demo'?{code:{not:'taumart'}}:undefined,orderBy: { name: 'asc' } }),
       this.prisma.product.findMany({
         where: { ingredientId: { in: needs.map((n) => n.ingredientId) }, city: settings.city, sourceKind: mode },
@@ -86,6 +87,7 @@ export class PlanInsightsService {
       this.prisma.planPrice.findMany({
         where: { planId, city: settings.city, ingredientId: { in: needs.map((n) => n.ingredientId) } },
       }),
+      mode === 'demo' ? [] : catalogOffers(this.prisma, settings.city, needs.map((n) => n.ingredientId)),
     ]);
     const manual = choices.map((c) => ({
       ...c,
@@ -93,12 +95,14 @@ export class PlanInsightsService {
       priceRub: num(c.priceRub),
       packUnit: needs.find((n) => n.ingredientId === c.ingredientId)!.unit,
       inStock: true,
+      pinned: true,
     }));
     const comparison = compareBaskets(
       chains.map((c) => c.code),
       needs,
       [
         ...manual,
+        ...catalog,
         ...products.map((p) => ({
           chainCode: p.chainCode,
           ingredientId: p.ingredientId,
@@ -126,8 +130,8 @@ export class PlanInsightsService {
       priceData: {
         mode,
         city: settings.city,
-        stores: [...new Set(products.map((p) => p.store))],
-        sources: [...new Set(products.map((p) => p.sourceUrl).filter(Boolean))],
+        stores: [...new Set([...products.map((p) => p.store), ...catalog.map((o) => o.source.store)])],
+        sources: [...new Set([...products.map((p) => p.sourceUrl), ...catalog.map((o) => o.source.url)].filter(Boolean))],
       },
       ...comparison,
       budget: budgetVerdict(num(plan.budgetRub), forecast, needs.length > 0 && comparison.recommended === null),

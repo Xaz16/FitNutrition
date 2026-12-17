@@ -18,6 +18,7 @@ if errorlevel 1 goto fail
 call node_modules\.bin\prisma.cmd generate || goto fail
 call npm.cmd run db:migrate || goto fail
 call npm.cmd run db:seed || goto fail
+call npm.cmd run prices:auchan || echo Existing Auchan prices retained.
 call npm.cmd run prices:magnit || echo Some prices were not imported. Existing prices retained.
 call npm.cmd run prices:taumart || echo Existing prices retained.
 call npm.cmd run build || goto fail

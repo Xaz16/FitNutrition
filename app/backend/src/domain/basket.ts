@@ -16,6 +16,16 @@ export interface ChainOffer {
   priceRub: number;
   inStock: boolean;
   priceUpdatedAt: Date;
+  pinned?: boolean;
+  availablePacks?: number;
+  source?: OfferSource;
+}
+
+export interface OfferSource {
+  store: string;
+  url: string | null;
+  regularPriceRub: number | null;
+  discountUntil: Date | null;
 }
 
 export interface BasketLine {
@@ -27,6 +37,7 @@ export interface BasketLine {
   unit: Unit;
   costRub: number;
   priceUpdatedAt: Date;
+  source?: OfferSource;
 }
 
 export interface ChainBasket {
@@ -74,8 +85,18 @@ export function packsNeeded(quantity: number, packSize: number): number {
 }
 
 function offerFor(offers: ChainOffer[], chainCode: string, need: BasketNeed): ChainOffer | undefined {
-  return offers.find(
-    (o) => o.chainCode === chainCode && o.ingredientId === need.ingredientId && o.packUnit === need.unit && o.inStock,
+  const suitable = offers.filter(
+    (o) =>
+      o.chainCode === chainCode &&
+      o.ingredientId === need.ingredientId &&
+      o.packUnit === need.unit &&
+      o.inStock,
+  );
+  const enough = suitable.filter((o) => packsNeeded(need.quantity, o.packSize) <= (o.availablePacks ?? Infinity));
+  const cost = (o: ChainOffer) => packsNeeded(need.quantity, o.packSize) * o.priceRub;
+  return (
+    suitable.find((o) => o.pinned) ??
+    (enough.length ? enough : suitable).reduce<ChainOffer | undefined>((best, o) => (best && cost(best) <= cost(o) ? best : o), undefined)
   );
 }
 
@@ -90,6 +111,7 @@ function lineFor(need: BasketNeed, offer: ChainOffer): BasketLine {
     unit: offer.packUnit,
     costRub: roundRub(packs * offer.priceRub),
     priceUpdatedAt: offer.priceUpdatedAt,
+    ...(offer.source && { source: offer.source }),
   };
 }
 

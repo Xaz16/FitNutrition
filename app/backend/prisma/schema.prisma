@@ -124,6 +124,7 @@ model Ingredient {
   products      Product[]
   exclusions    MemberExclusion[]
   shoppingMarks ShoppingMark[]
+  storeProducts StoreProduct[]
 }
 
 model IngredientAllergen {
@@ -212,6 +213,7 @@ model RetailChain {
   code     String    @id
   name     String
   products Product[]
+  storeProducts StoreProduct[]
 }
 
 model Product {
@@ -261,9 +263,45 @@ model PlanPrice {
   @@id([planId, chainCode, city, ingredientId])
 }
 
+model StoreProduct {
+  id             Int         @id @default(autoincrement())
+  chainCode      String
+  city           String
+  store          String
+  externalId     String
+  title          String
+  brand          String?
+  category       String
+  categoryCodes  String[]
+  url            String
+  imageUrl       String?
+  packSize       Decimal?    @db.Decimal(8, 1)
+  packUnit       Unit?
+  weighted       Boolean
+  priceRub       Decimal     @db.Decimal(10, 2)
+  oldPriceRub    Decimal?    @db.Decimal(10, 2)
+  discountUntil  DateTime?   @db.Date
+  stockQty       Decimal     @db.Decimal(10, 2)
+  inStock        Boolean     @default(true)
+  rating         Decimal?    @db.Decimal(2, 1)
+  kcalPer100     Decimal?    @db.Decimal(6, 1)
+  proteinPer100  Decimal?    @db.Decimal(6, 1)
+  fatPer100      Decimal?    @db.Decimal(6, 1)
+  carbsPer100    Decimal?    @db.Decimal(6, 1)
+  detailsAt      DateTime?
+  priceUpdatedAt DateTime
+  ingredientId   Int?
+  chain          RetailChain @relation(fields: [chainCode], references: [code])
+  ingredient     Ingredient? @relation(fields: [ingredientId], references: [id])
+
+  @@unique([chainCode, city, externalId])
+  @@index([city, ingredientId])
+}
+
 model PriceRefresh {
   startedAt DateTime @id
   finishedAt DateTime?
+  auchan Int @default(0)
   magnit Int @default(0)
   taumart Int @default(0)
   failures Int @default(0)

@@ -91,3 +91,30 @@ it('compares only identical needs, with package rounding and no empty chains',()
  expect(common?.differenceRub).toBe(10.02);
  expect(sharedItems([rows[0],rows[2]])).toBeNull();
 });
+
+describe('choosing between several products of one chain', () => {
+  const need = { ingredientId: 1, name: 'Гречка', unit: 'G' as const, quantity: 700 };
+  const option = (title: string, packSize: number, priceRub: number, extra = {}) => ({
+    chainCode: 'auchan',
+    ingredientId: 1,
+    title,
+    packSize,
+    packUnit: 'G' as const,
+    priceRub,
+    inStock: true,
+    priceUpdatedAt: new Date(),
+    ...extra,
+  });
+  const chosen = (...offers: ReturnType<typeof option>[]) => chainBasket('auchan', [need], offers, new Date()).lines[0]?.title;
+
+  it('takes the cheapest total for the needed quantity, not the cheapest kilogram', () =>
+    expect(chosen(option('3 кг', 3000, 150), option('900 г', 900, 90))).toBe('900 г'));
+  it('takes two small packs when they cost less', () =>
+    expect(chosen(option('900 г', 900, 90), option('400 г', 400, 40))).toBe('400 г'));
+  it('skips a product with too little stock', () =>
+    expect(chosen(option('400 г', 400, 40, { availablePacks: 1 }), option('900 г', 900, 90))).toBe('900 г'));
+  it('still prices a long plan when the stock covers only a part of it', () =>
+    expect(chosen(option('400 г', 400, 40, { availablePacks: 1 }))).toBe('400 г'));
+  it('respects the price entered by the user', () =>
+    expect(chosen(option('900 г', 900, 90), option('Своя', 900, 120, { pinned: true }))).toBe('Своя'));
+});

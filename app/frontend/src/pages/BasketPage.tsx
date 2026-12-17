@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
+import { CatalogPanel, CatalogChoice } from "../components/Catalog";
 import { useReferencePrices, useBaskets, usePrices, usePriceChoice, useSetBudget } from "../api/hooks";
 import type { BasketComparison, ChainBasket } from "../api/types";
 import { ErrorNotice, Field, Loading, Notice, NumberInput, fieldError } from "../components/ui";
@@ -39,6 +40,7 @@ export function BasketPage() {
           data.priceData.sources.length === 0 &&
           " Раскройте сеть и укажите цены с ценника или из каталога."}
       </Notice>
+      {data.priceData.mode === "external" && <CatalogPanel city={data.priceData.city} />}
       {data.priceData.mode === "external" && <OfferList city={data.priceData.city} />}
       {data.priceData.mode === "external" && <ReferencePrices needs={data.needs} />}
       <BudgetPanel planId={planId} budget={data.budget} />
@@ -205,11 +207,18 @@ function BasketCard({
               {basket.lines.map((l) => (
                 <tr key={l.ingredientId}>
                   <td>
-                    {l.title}
+                    {l.source?.url ? (
+                      <a href={l.source.url} target="_blank" rel="noreferrer">
+                        {l.title}
+                      </a>
+                    ) : (
+                      l.title
+                    )}
+                    {l.source?.regularPriceRub && <span className="badge badge--ok">скидка</span>}
                     <div className="small muted">
                       {data.manual.some((m) => m.chainCode === basket.chainCode && m.ingredientId === l.ingredientId)
                         ? "Ваша цена"
-                        : data.origins.find((o) => o.chainCode === basket.chainCode && o.ingredientId === l.ingredientId)
+                        : l.source?.store ?? data.origins.find((o) => o.chainCode === basket.chainCode && o.ingredientId === l.ingredientId)
                             ?.store}{" "}
                       · {formatDateTime(l.priceUpdatedAt)}
                     </div>
@@ -263,6 +272,13 @@ function PriceEditor({ planId, data, code }: { planId: string; data: BasketCompa
           </a>
         </p>
       )}
+      <CatalogChoice
+        city={data.priceData.city}
+        chainCode={code}
+        ingredientId={ingredientId}
+        disabled={change.isPending}
+        onChoose={(offer) => change.mutate({ chainCode: code, ingredientId, offer })}
+      />
       <form
         className="row"
         key={[ingredientId, chosen?.title, chosen?.priceRub, chosen?.packSize].join(":")}
@@ -320,7 +336,7 @@ function OfferList({ city }: { city: string }) {
   return (
     <details className="card">
       <summary style={{ cursor: "pointer" }}>
-        Загруженные товары · {prices.data.length} · {city}
+        Магнит и Тау-Март · {prices.data.length} товаров · {city}
       </summary>
       <p className="small muted">На момент проверки товар можно было заказать онлайн. Остаток на полке не подтверждён.</p>
       <div style={{ overflowX: "auto" }}>
@@ -431,19 +447,6 @@ function ReferencePrices({ needs }: { needs: BasketComparison["needs"] }) {
   if (list.isError) return <ErrorNotice error={list.error} />;
   if (!list.data?.length) return null;
   const chains = [...new Set(list.data.map((x) => x.chain))];
-  const estimate = needs.flatMap((n) => {
-    const ref = list.data.find((r) => r.chain === "Ашан" && r.ingredient === n.name && r.unit === n.unit);
-    if (!ref) return [];
-    const amount = ref.weighted ? n.quantity / ref.size : Math.ceil(n.quantity / ref.size - 1e-9);
-    return [
-      {
-        name: n.name,
-        qty: formatQty(n.quantity, n.unit),
-        purchase: ref.weighted ? "по весу" : amount + " × " + formatQty(ref.size, ref.unit),
-        cost: Math.round(ref.priceRub * amount * 100) / 100,
-      },
-    ];
-  });
   const entries = list.data
     .filter(
       (x) =>
@@ -459,40 +462,6 @@ function ReferencePrices({ needs }: { needs: BasketComparison["needs"] }) {
         Город и наличие в Ижевске не подтверждены. Эти цены не входят в бюджет и выбор магазина. Дата относится к проверке
         источника.
       </p>
-      {!chain && estimate.length > 0 && (
-        <details>
-          <summary style={{ cursor: "pointer" }}>
-            Ашан · ориентир по списку: {formatRub(estimate.reduce((v, r) => v + r.cost, 0))} · {estimate.length} из {needs.length}{" "}
-            позиций
-          </summary>
-          <p className="small muted">
-            Справочная сумма без доставки. Штучные товары считаются упаковками, весовые по точной массе рецепта. Реальный шаг
-            заказа может отличаться.
-          </p>
-          <div style={{ overflow: "auto", maxHeight: "20rem" }}>
-            <table className="table small">
-              <thead>
-                <tr>
-                  <th>Продукт</th>
-                  <th>Нужно</th>
-                  <th>Расчёт</th>
-                  <th>Сумма</th>
-                </tr>
-              </thead>
-              <tbody>
-                {estimate.map((r) => (
-                  <tr key={r.name}>
-                    <td>{r.name}</td>
-                    <td>{r.qty}</td>
-                    <td>{r.purchase}</td>
-                    <td>{formatRub(r.cost)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
       <div className="row">
         <select aria-label="Торговая сеть" value={chain} onChange={(e) => pick(e.target.value)}>
           <option value="">Все сети</option>

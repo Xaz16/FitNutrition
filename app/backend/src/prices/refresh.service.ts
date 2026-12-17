@@ -5,6 +5,9 @@ import { catalog, MagnitProvider, type Item } from './magnit.js';
 import { pages, TauProvider } from './taumart.js';
 import { importPrices } from './import-prices.js';
 import type { PriceProvider } from './price-provider.js';
+import { AuchanSource } from './catalog/auchan-source.js';
+import type { CatalogSource } from './catalog/catalog-source.js';
+import { refreshCatalog } from './catalog/refresh-catalog.js';
 
 const hour = 3600000;
 export function isDue(now: Date, last: Date | null) {
@@ -17,6 +20,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
   private busy = false;
   private closed = false;
   private log = new Logger('Prices');
+  private readonly catalogs: Record<'auchan', CatalogSource> = { auchan: new AuchanSource() };
   constructor(private db: PrismaService) {}
   onApplicationBootstrap() {
     if (process.env.PRICE_DATA_MODE === 'demo' || process.env.PRICE_AUTO_REFRESH !== '1' || process.env.NODE_ENV === 'test')
@@ -53,7 +57,18 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
       );
       if (!claimed) return;
       const ids = new Map((await this.db.ingredient.findMany()).map((i) => [i.name, i.id]));
-      const stats = { magnit: 0, taumart: 0, failures: 0 };
+      const stats = { auchan: 0, magnit: 0, taumart: 0, failures: 0 };
+      for (const [chain, source] of Object.entries(this.catalogs) as ['auchan', CatalogSource][]) {
+        try {
+          const result = await refreshCatalog(this.db, source);
+          stats[chain] = result.products;
+          stats.failures += result.failedCategories;
+        } catch (error) {
+          stats.failures++;
+          this.log.warn(`${chain}: ${error instanceof Error ? error.message : 'ошибка обновления'}`);
+        }
+        if (this.closed) return;
+      }
       const collect = async (chain: 'magnit' | 'taumart', sources: [PriceProvider, number][]) => {
         for (const [source, expected] of sources) {
           if (this.closed) return;

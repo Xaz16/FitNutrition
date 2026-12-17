@@ -143,11 +143,47 @@ export interface ShoppingGroup {
   lines: ShoppingLine[];
 }
 
+export interface OfferSource {
+  store: string;
+  url: string | null;
+  regularPriceRub: number | null;
+  discountUntil: string | null;
+}
+
+export interface CatalogItem {
+  id: number;
+  chain: string;
+  store: string;
+  title: string;
+  brand: string | null;
+  category: string;
+  ingredient: string | null;
+  url: string;
+  imageUrl: string | null;
+  packSize: number | null;
+  unit: Unit | null;
+  weighted: boolean;
+  priceRub: number;
+  regularPriceRub: number | null;
+  discountUntil: string | null;
+  stockQty: number;
+  rating: number | null;
+  nutrition: { kcal: number | null; protein: number | null; fat: number | null; carbs: number | null };
+  updated: string;
+}
+
+export interface CatalogPage {
+  total: number;
+  page: number;
+  pages: number;
+  items: CatalogItem[];
+}
+
 export interface ChainBasket {
   chainCode: string;
   totalRub: number;
   complete: boolean;
-  lines: Array<{ ingredientId: number; name: string; title: string; packs: number; packSize: number; unit: Unit; costRub: number; priceUpdatedAt: string }>;
+  lines: Array<{ ingredientId: number; name: string; title: string; packs: number; packSize: number; unit: Unit; costRub: number; priceUpdatedAt: string; source?: OfferSource }>;
   missing: Array<{ ingredientId: number; name: string }>;
   oldestPriceAt: string | null;
   hasStalePrices: boolean;

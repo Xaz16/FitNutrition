@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type {
   Allergen,
   Alternative,
   Analysis,
   BasketComparison,
+  CatalogPage,
   Ingredient,
   MemberInput,
   Plan,
@@ -161,4 +162,16 @@ export function useReferencePrices(){
   ingredient:string;chain:string;title:string;priceRub:number;pricePerUnit:number;size:number;unit:import('./types').Unit;
   url:string;observed:string;weighted:boolean;source:string
  }>>('/prices/reference')});
+}
+
+export function useCatalog(params: { city: string; search?: string; chainCode?: string; ingredientId?: number; page?: number }, enabled = true) {
+  const query = new URLSearchParams(
+    Object.entries(params).flatMap(([key, value]) => (value === undefined || value === '' ? [] : [[key, String(value)]])),
+  );
+  return useQuery({
+    queryKey: ['catalog', query.toString()],
+    queryFn: () => api<CatalogPage>(`/prices/catalog?${query}`),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
 }
