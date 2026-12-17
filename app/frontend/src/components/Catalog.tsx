@@ -120,35 +120,29 @@ export function CatalogChoice({
   const items = catalog.data?.items.filter((item) => item.packSize !== null) ?? [];
   if (!items.length) return null;
   return (
-    <div style={{ overflow: "auto", maxHeight: "16rem" }}>
-      <table className="table small">
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>
-                {item.title}
-                <Nutrition item={item} />
-              </td>
-              <td className="num">{packText(item)}</td>
-              <td className="num">
-                <Price item={item} />
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--small"
-                  disabled={disabled}
-                  onClick={() =>
-                    onChoose({ title: item.title.slice(0, 200), packSize: item.packSize ?? 0, priceRub: item.priceRub })
-                  }
-                >
-                  Выбрать
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="small" style={{ overflow: "auto", maxHeight: "16rem", listStyle: "none", margin: 0, padding: 0 }}>
+      {items.map((item) => (
+        <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
+          {item.title}
+          <Nutrition item={item} />
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <span>{packText(item)}</span>
+            <span>
+              <Price item={item} />
+            </span>
+            <button
+              type="button"
+              className="btn btn--ghost btn--small"
+              disabled={disabled}
+              onClick={() =>
+                onChoose({ title: item.title.slice(0, 200), packSize: item.packSize ?? 0, priceRub: item.priceRub })
+              }
+            >
+              Выбрать
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

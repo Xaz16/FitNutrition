@@ -78,6 +78,7 @@ export class RefreshService implements OnApplicationBootstrap, OnModuleDestroy {
             if (result.count < expected) stats.failures++;
           } catch (e) {
             stats.failures++;
+            this.log.warn(`${chain}: ${e instanceof Error ? e.message.split('\n')[0] : 'ошибка обновления'}`);
             if (e instanceof Error && /^HTTP (403|429)$/.test(e.message)) break;
           }
           await delay(1100);

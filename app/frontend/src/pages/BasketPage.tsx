@@ -175,6 +175,7 @@ function BasketCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const catalogStore = basket.lines.find((l) => l.source)?.source?.store;
   return (
     <article className={`card basket${recommended ? " basket--best" : ""}${basket.complete ? "" : " basket--incomplete"}`}>
       <header className="basket__header">
@@ -202,6 +203,7 @@ function BasketCard({
       {expanded && (
         <>
           <PriceEditor planId={planId} data={data} code={basket.chainCode} />
+          {catalogStore && <p className="small muted">{catalogStore}</p>}
           <table className="table small">
             <tbody>
               {basket.lines.map((l) => (
@@ -218,9 +220,10 @@ function BasketCard({
                     <div className="small muted">
                       {data.manual.some((m) => m.chainCode === basket.chainCode && m.ingredientId === l.ingredientId)
                         ? "Ваша цена"
-                        : l.source?.store ?? data.origins.find((o) => o.chainCode === basket.chainCode && o.ingredientId === l.ingredientId)
+                        : data.origins.find((o) => o.chainCode === basket.chainCode && o.ingredientId === l.ingredientId)
                             ?.store}{" "}
-                      · {formatDateTime(l.priceUpdatedAt)}
+                      {!l.source && "· "}
+                      {formatDateTime(l.priceUpdatedAt)}
                     </div>
                   </td>
                   <td className="num">
