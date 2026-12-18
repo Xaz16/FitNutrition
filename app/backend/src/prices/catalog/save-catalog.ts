@@ -51,6 +51,7 @@ export async function saveCatalog(prisma: PrismaClient, input: CatalogSnapshot) 
           oldPriceRub: p.oldPriceRub,
           discountUntil: p.discountUntil ? new Date(p.discountUntil) : null,
           stockQty: p.stockQty,
+          inStock: p.stockQty > 0,
           rating: p.rating,
           kcalPer100: p.details ? p.details.nutrition.kcal : old?.kcalPer100,
           proteinPer100: p.details ? p.details.nutrition.protein : old?.proteinPer100,

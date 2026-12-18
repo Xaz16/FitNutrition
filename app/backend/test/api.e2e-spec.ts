@@ -90,6 +90,8 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
       .send({ dishId: alternatives.body[0].dishId })
       .expect(200);
     expect(replaced.body.schedule[0].meals[0].dish.id).toBe(alternatives.body[0].dishId);
+    expect(replaced.body.schedule[0].withinTolerance).toBe(true);
+    expect(replaced.body.schedule[0].meals.slice(1)).toEqual(plan.body.schedule[0].meals.slice(1));
 
     const list = await api().get(`/api/plans/${plan.body.id}/shopping-list`).set(auth()).expect(200);
     expect(list.body.length).toBeGreaterThan(0);
@@ -147,5 +149,47 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
       expect(Number(saved.priceRub)).toBe(89);
       expect(saved.priceUpdatedAt.toISOString()).toBe(now);
     }finally{await db.product.deleteMany({where:{city}})}
+  });
+
+  it('carries a product selection across plans and catalog refreshes by external ID', async () => {
+    const db = app.get(PrismaService);
+    await api().put('/api/profile').set(auth()).send(profile).expect(200);
+    const plan = await api().post('/api/plans').set(auth()).send({ startDate: '2026-11-10', days: 7 }).expect(201);
+    const other = await api().post('/api/plans').set(auth()).send({ startDate: '2026-11-17', days: 7 }).expect(201);
+    const path = '/api/plans/' + plan.body.id + '/baskets';
+    const otherPath = '/api/plans/' + other.body.id + '/baskets';
+    const first = await api().get(path).set(auth()).expect(200);
+    const second = await api().get(otherPath).set(auth()).expect(200);
+    const need = first.body.needs.find((n: { ingredientId: number }) =>
+      second.body.needs.some((m: { ingredientId: number }) => m.ingredientId === n.ingredientId));
+    expect(need).toBeDefined();
+    const externalId = 'choice-test-' + plan.body.id;
+    const product = {
+      city: first.body.priceData.city, chainCode: 'auchan', store: 'Тестовый магазин', externalId,
+      title: 'Выбранная тестовая упаковка', category: 'Тест', categoryCodes: [], url: 'https://example.org/item',
+      priceRub: 24, stockQty: 9999, packSize: 1, weighted: false,
+      packUnit: need.unit, ingredientId: need.ingredientId, priceUpdatedAt: new Date(),
+    };
+    process.env.PRICE_DATA_MODE = 'external';
+    try {
+      const row = await db.storeProduct.create({ data: product });
+      const payload = { chainCode: 'auchan', ingredientId: need.ingredientId, offer: { externalId } };
+      await api().put(path + '/choice').set(auth()).send(payload).expect(200);
+      await db.storeProduct.delete({ where: { id: row.id } });
+      await db.storeProduct.create({ data: { ...product, priceRub: 30, title: 'Обновлённая упаковка' } });
+      const basket = await api().get(otherPath).set(auth()).expect(200);
+      expect(basket.body.preferences).toContainEqual({ ...payload.offer, chainCode: payload.chainCode, ingredientId: payload.ingredientId });
+      expect(basket.body.baskets.find((b: { chainCode: string }) => b.chainCode === 'auchan').lines)
+        .toContainEqual(expect.objectContaining({ title: 'Обновлённая упаковка', costRub: expect.any(Number) }));
+      await db.storeProduct.updateMany({ where: { externalId }, data: { inStock: false } });
+      const unavailable = await api().get(otherPath).set(auth()).expect(200);
+      expect(unavailable.body.baskets.find((b: { chainCode: string }) => b.chainCode === 'auchan').lines)
+        .not.toContainEqual(expect.objectContaining({ title: 'Обновлённая упаковка' }));
+      await api().put(otherPath + '/choice').set(auth()).send({ ...payload, offer: null }).expect(200);
+      expect((await api().get(path).set(auth()).expect(200)).body.preferences).toEqual([]);
+    } finally {
+      process.env.PRICE_DATA_MODE = 'demo';
+      await db.storeProduct.deleteMany({ where: { externalId } });
+    }
   });
 });

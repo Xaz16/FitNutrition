@@ -6,6 +6,7 @@ export interface IngredientRule {
   include: RegExp;
   exclude?: RegExp;
   gramsPerMl?: number;
+  minPackSize?: number;
 }
 
 const RULES_BY_CHAIN: Record<string, Record<string, IngredientRule>> = {

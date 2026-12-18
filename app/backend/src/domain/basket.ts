@@ -17,6 +17,7 @@ export interface ChainOffer {
   inStock: boolean;
   priceUpdatedAt: Date;
   pinned?: boolean;
+  externalId?: string;
   availablePacks?: number;
   source?: OfferSource;
 }
@@ -45,7 +46,7 @@ export interface ChainBasket {
   totalRub: number;
   complete: boolean;
   lines: BasketLine[];
-  missing: Array<{ ingredientId: number; name: string }>;
+  missing: Array<{ ingredientId: number; name: string; reason: "unmapped" | "unavailable" }>;
   oldestPriceAt: Date | null;
   hasStalePrices: boolean;
 }
@@ -95,8 +96,8 @@ function offerFor(offers: ChainOffer[], chainCode: string, need: BasketNeed): Ch
   const enough = suitable.filter((o) => packsNeeded(need.quantity, o.packSize) <= (o.availablePacks ?? Infinity));
   const cost = (o: ChainOffer) => packsNeeded(need.quantity, o.packSize) * o.priceRub;
   return (
-    suitable.find((o) => o.pinned) ??
-    (enough.length ? enough : suitable).reduce<ChainOffer | undefined>((best, o) => (best && cost(best) <= cost(o) ? best : o), undefined)
+    enough.find((o) => o.pinned) ??
+    enough.reduce<ChainOffer | undefined>((best, o) => (best && cost(best) <= cost(o) ? best : o), undefined)
   );
 }
 
@@ -123,7 +124,8 @@ export function chainBasket(chainCode: string, needs: BasketNeed[], offers: Chai
     if (offer) {
       lines.push(lineFor(need, offer));
     } else {
-      missing.push({ ingredientId: need.ingredientId, name: need.name });
+      const mapped = offers.some((o) => o.chainCode === chainCode && o.ingredientId === need.ingredientId && o.packUnit === need.unit);
+      missing.push({ ingredientId: need.ingredientId, name: need.name, reason: mapped ? 'unavailable' : 'unmapped' });
     }
   }
   const oldest = lines.reduce<Date | null>(

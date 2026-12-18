@@ -144,9 +144,12 @@ export function useRunAnalysis(planId: string) {
 export function usePriceChoice(planId:string) {
   const client=useQueryClient();
   return useMutation({
-    mutationFn:(body:{chainCode:string;ingredientId:number;offer:{title:string;packSize:number;priceRub:number}|null})=>
+    mutationFn:(body:{chainCode:string;ingredientId:number;offer:{title:string;packSize:number;priceRub:number}|{externalId:string}|null})=>
       api<BasketComparison>('/plans/'+planId+'/baskets/choice',{method:'PUT',body}),
-    onSuccess:data=>client.setQueryData(keys.baskets(planId),data)
+    onSuccess: async (data) => {
+      await client.invalidateQueries({predicate: ({ queryKey }) => queryKey[0] === 'plans' && queryKey[2] === 'baskets'});
+      client.setQueryData(keys.baskets(planId), data);
+    }
   });
 }
 

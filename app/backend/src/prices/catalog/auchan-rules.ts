@@ -33,6 +33,7 @@ export const AUCHAN_RULES: Record<string, IngredientRule> = {
     exclude: /заменител|ванил|пудра|тростник|кусков|рафинад|колот|порцион|стик|кокос|желир|, \d г$/i,
   },
   'Масло сливочное': {
+    minPackSize: 50,
     categories: ['maslo-slivochnoe-margarin-mayonez'],
     include: /^масло (сладко)?сливочн/i,
     exclude: /топл[её]н|безлактоз|шоколад|бутербродн|порцион|с (чесн|зелен|трюф|сол)/i,

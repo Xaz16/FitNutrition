@@ -53,19 +53,38 @@ export class PlanInsightsService {
     if (
       !item ||
       !(await this.prisma.retailChain.findUnique({ where: { code: chainCode } })) ||
-      (offer && item.unit === 'PCS' && !Number.isInteger(offer.packSize))
+      (offer && "packSize" in offer && item.unit === 'PCS' && !Number.isInteger(offer.packSize))
     ) {
       throw new BadRequestException({ code: 'INVALID_OFFER', message: 'Проверьте сеть, продукт и размер упаковки' });
     }
     const key = { planId, chainCode, city: settings.city, ingredientId };
-    if (offer) {
+    const preference = { userId, chainCode, city: settings.city, ingredientId };
+    if (offer && 'externalId' in offer) {
+      await this.prisma.$transaction(async (tx) => {
+        const product = await tx.storeProduct.findUnique({
+          where: { chainCode_city_externalId: { chainCode, city: settings.city, externalId: offer.externalId } },
+        });
+        if (!product || !product.inStock || product.ingredientId !== ingredientId || product.packUnit !== item.unit || !product.packSize) {
+          throw new BadRequestException({ code: 'INVALID_OFFER', message: 'Выберите доступный товар для этого продукта' });
+        }
+        await tx.userProductChoice.upsert({
+          where: { userId_chainCode_city_ingredientId: preference },
+          create: { ...preference, externalId: offer.externalId },
+          update: { externalId: offer.externalId },
+        });
+        await tx.planPrice.deleteMany({ where: key });
+      });
+    } else if (offer) {
       await this.prisma.planPrice.upsert({
         where: { planId_chainCode_city_ingredientId: key },
         create: { ...key, ...offer },
         update: { ...offer, priceUpdatedAt: new Date() },
       });
     } else {
-      await this.prisma.planPrice.deleteMany({ where: key });
+      await this.prisma.$transaction([
+        this.prisma.planPrice.deleteMany({ where: key }),
+        this.prisma.userProductChoice.deleteMany({ where: preference }),
+      ]);
     }
     return this.baskets(userId, planId);
   }
@@ -79,7 +98,7 @@ export class PlanInsightsService {
       .flatMap((g) => g.lines)
       .filter((l) => !l.bought && l.toBuy > 0)
       .map((l) => ({ ingredientId: l.ingredientId, name: l.name, unit: l.unit, quantity: l.toBuy }));
-    const [chains, products, choices, catalog] = await Promise.all([
+    const [chains, products, choices, catalog, preferences] = await Promise.all([
       this.prisma.retailChain.findMany({ where:mode==='demo'?{code:{not:'taumart'}}:undefined,orderBy: { name: 'asc' } }),
       this.prisma.product.findMany({
         where: { ingredientId: { in: needs.map((n) => n.ingredientId) }, city: settings.city, sourceKind: mode },
@@ -88,7 +107,14 @@ export class PlanInsightsService {
         where: { planId, city: settings.city, ingredientId: { in: needs.map((n) => n.ingredientId) } },
       }),
       mode === 'demo' ? [] : catalogOffers(this.prisma, settings.city, needs.map((n) => n.ingredientId)),
+      mode === 'demo' ? [] : this.prisma.userProductChoice.findMany({
+        where: { userId, city: settings.city, ingredientId: { in: needs.map((n) => n.ingredientId) } },
+      }),
     ]);
+    const pinnedCatalog = catalog.map((offer) => ({
+      ...offer,
+      pinned: preferences.some((p) => p.chainCode === offer.chainCode && p.ingredientId === offer.ingredientId && p.externalId === offer.externalId),
+    }));
     const manual = choices.map((c) => ({
       ...c,
       packSize: num(c.packSize),
@@ -102,7 +128,7 @@ export class PlanInsightsService {
       needs,
       [
         ...manual,
-        ...catalog,
+        ...pinnedCatalog,
         ...products.map((p) => ({
           chainCode: p.chainCode,
           ingredientId: p.ingredientId,
@@ -125,6 +151,7 @@ export class PlanInsightsService {
       itemsCount: needs.length,
       needs,
       manual,
+      preferences: preferences.map(({ chainCode, ingredientId, externalId }) => ({ chainCode, ingredientId, externalId })),
       forecastChain: comparison.recommended?.chainCode ?? bestPartial?.chainCode ?? null,
       origins: products.map((p) => ({ chainCode: p.chainCode, ingredientId: p.ingredientId, store: p.store, url: p.sourceUrl })),
       priceData: {

@@ -113,8 +113,11 @@ describe('choosing between several products of one chain', () => {
     expect(chosen(option('900 г', 900, 90), option('400 г', 400, 40))).toBe('400 г'));
   it('skips a product with too little stock', () =>
     expect(chosen(option('400 г', 400, 40, { availablePacks: 1 }), option('900 г', 900, 90))).toBe('900 г'));
-  it('still prices a long plan when the stock covers only a part of it', () =>
-    expect(chosen(option('400 г', 400, 40, { availablePacks: 1 }))).toBe('400 г'));
+  it('does not make a basket complete with stock for only part of a need', () => {
+    const basket = chainBasket('auchan', [need], [option('400 г', 400, 40, { availablePacks: 1 })], now);
+    expect(basket.complete).toBe(false);
+    expect(basket.missing[0]?.reason).toBe('unavailable');
+  });
   it('respects the price entered by the user', () =>
     expect(chosen(option('900 г', 900, 90), option('Своя', 900, 120, { pinned: true }))).toBe('Своя'));
 });

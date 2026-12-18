@@ -59,6 +59,7 @@ model User {
   settings         UserSettings?
   householdMembers HouseholdMember[]
   mealPlans        MealPlan[]
+  productChoices   UserProductChoice[]
 }
 
 model UserSettings {
@@ -305,4 +306,14 @@ model PriceRefresh {
   magnit Int @default(0)
   taumart Int @default(0)
   failures Int @default(0)
+}
+
+model UserProductChoice {
+  userId String @db.Uuid
+  chainCode String
+  city String
+  ingredientId Int
+  externalId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, chainCode, city, ingredientId])
 }

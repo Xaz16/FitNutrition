@@ -151,6 +151,7 @@ export interface OfferSource {
 }
 
 export interface CatalogItem {
+  externalId: string;
   id: number;
   chain: string;
   store: string;
@@ -184,7 +185,7 @@ export interface ChainBasket {
   totalRub: number;
   complete: boolean;
   lines: Array<{ ingredientId: number; name: string; title: string; packs: number; packSize: number; unit: Unit; costRub: number; priceUpdatedAt: string; source?: OfferSource }>;
-  missing: Array<{ ingredientId: number; name: string }>;
+  missing: Array<{ ingredientId: number; name: string; reason: "unmapped" | "unavailable" }>;
   oldestPriceAt: string | null;
   hasStalePrices: boolean;
 }
@@ -192,6 +193,7 @@ export interface ChainBasket {
 export interface BasketComparison {
   shared:{count:number;differenceRub:number;stores:Pick<ChainBasket,'chainCode'|'lines'|'totalRub'>[]}|null;
   forecastChain:string|null;
+  preferences: Array<{ chainCode: string; ingredientId: number; externalId: string }>;
   needs: Array<{ingredientId:number;name:string;unit:Unit;quantity:number}>;
   manual: Array<{chainCode:string;ingredientId:number;title:string;packSize:number;priceRub:number}>;
   origins: Array<{chainCode:string;ingredientId:number;store:string;url:string|null}>;

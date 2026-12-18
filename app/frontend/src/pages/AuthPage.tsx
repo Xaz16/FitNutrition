@@ -61,7 +61,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <button type="submit" className="btn btn--primary btn--block" disabled={pending}>
           {pending ? 'Подождите…' : isLogin ? 'Войти' : 'Зарегистрироваться'}
         </button>
-        {isLogin && <p className="muted small">Демо-доступ: demo@fitnutrition.local / demo12345</p>}
       </form>
     </div>
   );

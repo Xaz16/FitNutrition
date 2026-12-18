@@ -26,54 +26,59 @@ function shelfPrice(value: number, weighed: boolean): number {
 }
 
 async function seedCatalog() {
-  if ((await prisma.dish.count()) > 0) {
-    console.log('Catalog already seeded');
-    return;
-  }
-  await prisma.allergen.createMany({ data: allergens.map(([code, name]) => ({ code, name })) });
-
-  const ingredientIds = new Map<string, number>();
-  for (const i of ingredients) {
-    const row = await prisma.ingredient.create({
-      data: {
-        name: i.name,
-        category: i.category,
-        baseUnit: i.unit,
-        gramsPerPiece: i.gramsPerPiece ?? null,
-        allergens: { create: (i.allergens ?? []).map((allergenCode) => ({ allergenCode })) },
-      },
+  await prisma.$transaction(async (catalog) => {
+    await catalog.allergen.createMany({
+      data: allergens.map(([code, name]) => ({ code, name })),
+      skipDuplicates: true,
     });
-    ingredientIds.set(i.name, row.id);
-  }
 
-  for (const d of dishes) {
-    const kcal = d.macros ? Math.round(d.macros[0] * 4 + d.macros[1] * 9 + d.macros[2] * 4) : d.kcal!;
-    await prisma.dish.create({
-      data: {
-        name: d.name,
-        mealType: d.mealType,
-        baseServings: 2,
-        kcalPerServing: kcal,
-        proteinG: d.macros?.[0] ?? null,
-        fatG: d.macros?.[1] ?? null,
-        carbsG: d.macros?.[2] ?? null,
-        cookTimeMin: d.cookTimeMin,
-        steps: d.steps,
-        compositionComplete: d.macros !== null,
-        ingredients: {
-          create: d.items.map(([name, quantity, unit]) => {
-            const ingredientId = ingredientIds.get(name);
-            if (!ingredientId) {
-              throw new Error(`Unknown ingredient "${name}" in dish "${d.name}"`);
-            }
-            const base = ingredients.find((i) => i.name === name)!;
-            return { ingredientId, quantity, unit: unit ?? base.unit };
-          }),
+    const ingredientIds = new Map<string, number>();
+    for (const i of ingredients) {
+      const row = await catalog.ingredient.upsert({
+        where: { name: i.name },
+        update: {},
+        create: {
+          name: i.name,
+          category: i.category,
+          baseUnit: i.unit,
+          gramsPerPiece: i.gramsPerPiece ?? null,
+          allergens: { create: (i.allergens ?? []).map((allergenCode) => ({ allergenCode })) },
         },
-      },
-    });
-  }
+      });
+      ingredientIds.set(i.name, row.id);
+    }
 
+    for (const d of dishes) {
+      const kcal = d.macros ? Math.round(d.macros[0] * 4 + d.macros[1] * 9 + d.macros[2] * 4) : d.kcal!;
+      await catalog.dish.upsert({
+        where: { name: d.name },
+        update: {},
+        create: {
+          name: d.name,
+          mealType: d.mealType,
+          baseServings: 2,
+          kcalPerServing: kcal,
+          proteinG: d.macros?.[0] ?? null,
+          fatG: d.macros?.[1] ?? null,
+          carbsG: d.macros?.[2] ?? null,
+          cookTimeMin: d.cookTimeMin,
+          steps: d.steps,
+          compositionComplete: d.macros !== null,
+          ingredients: {
+            create: d.items.map(([name, quantity, unit]) => {
+              const ingredientId = ingredientIds.get(name);
+              if (!ingredientId) {
+                throw new Error(`Unknown ingredient "${name}" in dish "${d.name}"`);
+              }
+              const base = ingredients.find((i) => i.name === name)!;
+              return { ingredientId, quantity, unit: unit ?? base.unit };
+            }),
+          },
+        },
+      });
+    }
+
+  }, { timeout: 30000 });
   console.log(`Seeded ${ingredients.length} ingredients, ${dishes.length} dishes, ${chains.length} chains`);
 }
 

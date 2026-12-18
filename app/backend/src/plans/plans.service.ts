@@ -5,7 +5,7 @@ import {
   DAILY_KCAL_TOLERANCE,
   generatePlan,
   pickAlternatives,
-  servingsFor,
+  replacementServings,
   type MealType,
 } from '../domain/plan-generator.js';
 import { isDishAllowed } from './restrictions.js';
@@ -89,6 +89,10 @@ export class PlansService {
 
   async alternatives(userId: string, planId: string, mealId: string) {
     const plan = await this.context.plan(userId, planId);
+    return this.options(userId, plan, mealId);
+  }
+
+  private async options(userId: string, plan: PlanRow, mealId: string) {
     const meal = plan.meals.find((m) => m.id === mealId);
     if (!meal) {
       throw new NotFoundException({ code: 'MEAL_NOT_FOUND', message: 'Приём пищи не найден' });
@@ -96,33 +100,42 @@ export class PlansService {
     const { restrictions } = await this.context.household(userId);
     const pool = await this.context.allowedDishes(restrictions);
     const slotKcal = meal.dish.kcalPerServing * num(meal.servings);
+    const otherMeals = plan.meals
+      .filter((m) => m.dayIndex === meal.dayIndex && m.id !== meal.id)
+      .map((m) => m.dish.kcalPerServing * num(m.servings));
     return pickAlternatives(
       { id: meal.dish.id, mealType: meal.mealType as MealType, kcalPerServing: meal.dish.kcalPerServing },
-      pool.map((d) => ({ id: d.id, mealType: d.mealType, kcalPerServing: d.kcalPerServing })),
-    ).map((alt) => {
+      pool,
+      pool.length,
+    ).flatMap((alt) => {
       const dish = pool.find((d) => d.id === alt.id)!;
-      const servings = servingsFor(slotKcal, dish.kcalPerServing);
-      return {
+      const servings = replacementServings(slotKcal, dish.kcalPerServing, otherMeals, plan.dailyKcalTarget);
+      if (servings === undefined) return [];
+      return [{
         dishId: dish.id,
         name: dish.name,
         kcalPerServing: dish.kcalPerServing,
         servings,
         kcal: Math.round(servings * dish.kcalPerServing),
         cookTimeMin: dish.cookTimeMin,
-      };
-    });
+      }];
+    }).slice(0, 5);
   }
 
   async replace(userId: string, planId: string, mealId: string, dishId: number) {
-    const options = await this.alternatives(userId, planId, mealId);
-    const chosen = options.find((o) => o.dishId === dishId);
-    if (!chosen) {
-      throw new BadRequestException({
-        code: 'REPLACEMENT_NOT_ALLOWED',
-        message: 'Это блюдо нельзя поставить на выбранный приём пищи',
-      });
-    }
-    await this.prisma.plannedMeal.update({ where: { id: mealId }, data: { dishId, servings: chosen.servings } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "MealPlan" WHERE id = ${planId}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
+      const plan = await this.context.plan(userId, planId, tx);
+      const options = await this.options(userId, plan, mealId);
+      const chosen = options.find((o) => o.dishId === dishId);
+      if (!chosen) {
+        throw new BadRequestException({
+          code: 'REPLACEMENT_NOT_ALLOWED',
+          message: 'Это блюдо нельзя поставить на выбранный приём пищи',
+        });
+      }
+      await tx.plannedMeal.update({ where: { id: mealId }, data: { dishId, servings: chosen.servings } });
+    });
     return this.get(userId, planId);
   }
 

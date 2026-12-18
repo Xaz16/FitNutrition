@@ -80,6 +80,24 @@ export function servingsFor(targetKcal: number, kcalPerServing: number): number 
   return Math.max(SERVING_STEP, Math.round(raw / SERVING_STEP) * SERVING_STEP);
 }
 
+export function replacementServings(
+  slotKcal: number,
+  candidateKcal: number,
+  otherMeals: number[],
+  dailyTarget: number,
+): number | undefined {
+  const lower = dailyTarget * (1 - DAILY_KCAL_TOLERANCE);
+  const upper = dailyTarget * (1 + DAILY_KCAL_TOLERANCE);
+  const rawTotal = otherMeals.reduce((total, kcal) => total + kcal, 0);
+  const roundedTotal = otherMeals.reduce((total, kcal) => total + Math.round(kcal), 0);
+  const kcalPerStep = SERVING_STEP * candidateKcal;
+  const min = Math.max(1, Math.ceil((Math.max(lower - rawTotal, Math.ceil(lower) - roundedTotal) - 1e-8) / kcalPerStep));
+  const max = Math.floor((Math.min(upper - rawTotal, Math.floor(upper) - roundedTotal) + 1e-8) / kcalPerStep);
+  if (min > max) return undefined;
+  const nearest = Math.round(slotKcal / kcalPerStep);
+  return Math.min(max, Math.max(min, nearest)) * SERVING_STEP;
+}
+
 export function weekOf(dayIndex: number): number {
   return Math.floor(dayIndex / 7);
 }

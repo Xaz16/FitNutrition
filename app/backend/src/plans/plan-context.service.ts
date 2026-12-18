@@ -42,8 +42,8 @@ export class PlanContextService {
     return dishes.filter((d) => isDishAllowed(d, restrictions));
   }
 
-  async plan(userId: string, planId: string): Promise<PlanRow> {
-    const plan = await this.prisma.mealPlan.findFirst({ where: { id: planId, userId }, include: planWithMeals });
+  async plan(userId: string, planId: string, client: Pick<Prisma.TransactionClient, "mealPlan"> = this.prisma): Promise<PlanRow> {
+    const plan = await client.mealPlan.findFirst({ where: { id: planId, userId }, include: planWithMeals });
     if (!plan) {
       throw new NotFoundException({ code: 'PLAN_NOT_FOUND', message: 'Рацион не найден' });
     }

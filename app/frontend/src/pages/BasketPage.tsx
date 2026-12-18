@@ -195,7 +195,9 @@ function BasketCard({
       {basket.complete ? (
         <p className="small text-ok">Полная корзина</p>
       ) : (
-        <p className="small text-danger">Нет подходящей цены или товара: {basket.missing.map((m) => m.name).join(", ")}</p>
+        <ul className="small text-danger">
+          {basket.missing.map((item) => <li key={item.ingredientId}>{item.name} · {item.reason === 'unmapped' ? 'Не сопоставлено' : 'Нет нужного количества в наличии'}</li>)}
+        </ul>
       )}
       <button type="button" className="btn btn--ghost btn--small" onClick={onToggle} aria-expanded={expanded}>
         {expanded ? "Скрыть состав" : "Состав корзины"}
@@ -246,12 +248,14 @@ function PriceEditor({ planId, data, code }: { planId: string; data: BasketCompa
   const need = data.needs.find((n) => n.ingredientId === id) ?? data.needs[0];
   if (!need) return null;
   const { ingredientId, unit } = need;
+  const savedChoice = data.preferences.find((p) => p.chainCode === code && p.ingredientId === ingredientId);
   const chosen = data.manual.find((m) => m.chainCode === code && m.ingredientId === ingredientId);
   const source = data.origins.find((m) => m.chainCode === code && m.ingredientId === ingredientId);
   return (
     <details>
       <summary className="btn btn--ghost">Выбрать товар и уточнить цену</summary>
-      <p className="small">Только для этого плана · {data.priceData.city}. Укажите цену одной упаковки.</p>
+      <p className="small">Товар из каталога запоминается для следующих планов в городе {data.priceData.city}. Цена, введённая вручную, действует в текущем плане.</p>
+      {savedChoice && <p className="small">Выбор сохранён. Если товара не хватает, расчёт использует доступное предложение.</p>}
       <label>
         Продукт{" "}
         <select
@@ -280,7 +284,7 @@ function PriceEditor({ planId, data, code }: { planId: string; data: BasketCompa
         chainCode={code}
         ingredientId={ingredientId}
         disabled={change.isPending}
-        onChoose={(offer) => change.mutate({ chainCode: code, ingredientId, offer })}
+        onChoose={(externalId) => change.mutate({ chainCode: code, ingredientId, offer: { externalId } })}
       />
       <form
         className="row"
@@ -315,7 +319,7 @@ function PriceEditor({ planId, data, code }: { planId: string; data: BasketCompa
         <button disabled={change.isPending} className="btn btn--primary">
           Пересчитать
         </button>
-        {chosen && (
+        {(chosen || savedChoice) && (
           <button
             type="button"
             className="btn btn--ghost"

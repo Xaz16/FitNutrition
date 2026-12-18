@@ -36,10 +36,10 @@ export type BudgetInput = z.infer<typeof budgetSchema>;
 export const choiceSchema = z.object({
   chainCode: z.string().trim().min(1).max(50),
   ingredientId: z.number().int().positive(),
-  offer: z.object({
+  offer: z.union([z.object({ externalId: z.string().trim().min(1).max(200) }).strict(), z.object({
     title: z.string().trim().min(1).max(200),
     packSize: z.number().positive().multipleOf(0.1).max(999999),
     priceRub: z.number().positive().multipleOf(0.01).max(99999999),
-  }).nullable(),
+  }).strict()]).nullable(),
 });
 export type ChoiceInput = z.infer<typeof choiceSchema>;

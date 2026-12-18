@@ -7,13 +7,14 @@ export async function catalogOffers(
   city: string,
   ingredientIds: number[],
 ): Promise<(ChainOffer & { source: OfferSource })[]> {
-  const rows = await prisma.storeProduct.findMany({ where: { city, inStock: true, ingredientId: { in: ingredientIds } } });
+  const rows = await prisma.storeProduct.findMany({ where: { city, ingredientId: { in: ingredientIds } } });
   return rows.flatMap((row) =>
     row.ingredientId === null || row.packSize === null || row.packUnit === null
       ? []
       : [
           {
             chainCode: row.chainCode,
+            externalId: row.externalId,
             ingredientId: row.ingredientId,
             title: row.title,
             packSize: num(row.packSize),

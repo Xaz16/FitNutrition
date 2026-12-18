@@ -81,3 +81,29 @@ describe('pickAlternatives (FR-07)', () => {
     }
   });
 });
+
+it('keeps the displayed and exact day total within tolerance after replacing a single slot', async () => {
+  const { replacementServings } = await import('./plan-generator.js');
+  const servings = replacementServings(181, 220, [359.5, 339.5], 800);
+  expect(servings).toBe(0.75);
+  expect(replacementServings(100, 400, [875], 800)).toBeUndefined();
+  expect(replacementServings(300, 240, [150, 280], 800)).toBe(1.25);
+});
+
+it('supports a week and three alternatives per slot for the checked allergy profiles', async () => {
+  const { dishes, ingredients } = await import('../../prisma/seed-data.js');
+  const profiles = [['milk'], ['gluten'], ['sesame'], ['sulphites'], ['peanuts'], ['milk', 'gluten']];
+  for (const profile of profiles) {
+    const excluded = new Set(ingredients.filter((i) => i.allergens?.some((a) => profile.includes(a))).map((i) => i.name));
+    const candidates = dishes.flatMap((dish, id) => {
+      if (!dish.macros || dish.items.some(([name]) => excluded.has(name))) return [];
+      const [protein, fat, carbs] = dish.macros;
+      return [{ id, mealType: dish.mealType, kcalPerServing: Math.round(4 * protein + 9 * fat + 4 * carbs) }];
+    });
+    const result = generatePlan({ days: 7, mealsPerDay: 5, dailyKcalTarget: 1500, repeatLimitPerWeek: 2, dishes: candidates, random: () => 0.4 });
+    expect(result.ok, profile.join(', ')).toBe(true);
+    for (const dish of candidates) {
+      expect(pickAlternatives(dish, candidates).length, profile.join(', ') + ' / ' + dishes[dish.id].name).toBeGreaterThanOrEqual(3);
+    }
+  }
+});

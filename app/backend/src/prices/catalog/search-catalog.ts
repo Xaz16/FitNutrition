@@ -35,6 +35,7 @@ export async function searchCatalog(prisma: PrismaClient, { city, search, chainC
     pages: Math.ceil(total / PAGE_SIZE),
     items: rows.map((row) => ({
       id: row.id,
+      externalId: row.externalId,
       chain: row.chain.name,
       store: row.store,
       title: row.title,

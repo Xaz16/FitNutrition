@@ -27,7 +27,9 @@ export function matchIngredient(
       const pack = packInUnit(product.weightedPack, ingredient.baseUnit, rule.gramsPerMl);
       return { ingredient, pack: pack ? { kind: 'known', pack } : { kind: 'unknown' } };
     }
-    return { ingredient, pack: resolvePack(product.title, product.packLabel, ingredient.baseUnit, rule.gramsPerMl) };
+    const pack = resolvePack(product.title, product.packLabel, ingredient.baseUnit, rule.gramsPerMl);
+    if (pack.kind === 'known' && pack.pack.size < (rule.minPackSize ?? 0)) continue;
+    return { ingredient, pack };
   }
   return null;
 }

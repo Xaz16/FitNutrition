@@ -130,7 +130,7 @@ export function CatalogChoice({
   chainCode: string;
   ingredientId: number;
   disabled: boolean;
-  onChoose: (offer: { title: string; packSize: number; priceRub: number }) => void;
+  onChoose: (externalId: string) => void;
 }) {
   const catalog = useCatalog({ city, chainCode, ingredientId });
   const items = catalog.data?.items.filter((item) => item.packSize !== null) ?? [];
@@ -150,9 +150,7 @@ export function CatalogChoice({
               type="button"
               className="btn btn--ghost btn--small"
               disabled={disabled}
-              onClick={() =>
-                onChoose({ title: item.title.slice(0, 200), packSize: item.packSize ?? 0, priceRub: item.priceRub })
-              }
+              onClick={() => onChoose(item.externalId)}
             >
               Выбрать
             </button>

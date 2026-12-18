@@ -26,6 +26,7 @@ export const MAGNIT_RULES: Record<string, IngredientRule> = {
   'Мука пшеничная': { categories: ['64169'], include: /^мука.*пшеничн/i, exclude: /цельнозерн|блин|смесь|ржан/i },
   Сахар: { categories: ['64153'], include: /^сахар/i, exclude: /прессован|кусков|тростник|ванил|пудра/i },
   'Масло сливочное': {
+    minPackSize: 50,
     categories: ['64041'],
     include: /^(масло (сладко-)?сливочное|сливочное масло)/i,
     exclude: /бутербродн|шоколад|топл[её]н|безлактоз/i,
@@ -39,7 +40,7 @@ export const MAGNIT_RULES: Record<string, IngredientRule> = {
   'Йогурт натуральный': {
     categories: ['64053'],
     include: /^йогурт.*(натуральн|классическ|греческ)/i,
-    exclude: /(^|\s)с (?!высоким)|вкус|безлактоз/i,
+    exclude: /(^|\s)с (?!высоким)|вкус|безлактоз|питьев/i,
     gramsPerMl: MILK_DENSITY,
   },
   Мёд: { categories: ['64765'], include: /^м[её]д /i, exclude: /суфле|(^|\s)с |сот/i, gramsPerMl: 1.4 },
@@ -53,8 +54,8 @@ export const MAGNIT_RULES: Record<string, IngredientRule> = {
   'Куриное филе': { categories: ['64291'], include: /^филе.*цыпл/i, exclude: /бедр|маринад|копч/i },
   Говядина: {
     categories: ['64315', '64313'],
-    include: /^(говядина|гуляш.*говя|азу.*говя|мякоть.*говя|лопатка говя)/i,
-    exclude: /стейк|котлет|фарш|свин/i,
+    include: /^(говядина|гуляш.*говя|азу.*говя|мякоть.*говя|лопатка говя|стейк.*говядина)/i,
+    exclude: /котлет|фарш|свин|маринад|копч|рублен/i,
   },
   'Фарш свиной': { categories: ['64321'], include: /^(фарш свиной|свиной фарш)/i, exclude: /говя|кур|индейк/i },
   Минтай: { categories: FROZEN_FISH, include: /^(филе )?минта/i, exclude: /панир|икра|печень|кляр|фарш/i },
