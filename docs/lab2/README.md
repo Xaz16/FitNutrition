@@ -20,3 +20,5 @@
 cd docs/lab2/diagrams
 docker run --rm -u $(id -u):$(id -g) -v "$PWD":/data -w /data plantuml/plantuml -tpng -charset UTF-8 *.puml wireframes/*.puml
 ```
+
+[Исправленный отчёт Word](Отчёт-ЛР2-титульник.docx) · [PDF](Отчёт-ЛР2-титульник.pdf) · [Структурная схема draw.io](diagrams/structure.drawio)

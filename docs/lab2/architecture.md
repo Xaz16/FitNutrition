@@ -23,7 +23,7 @@
 
 ИИ-анализ спрятан за портом `AiAdvisor`. Сервис рационов не знает, что стоит за портом: настоящая модель, заглушка или имитация отказа. Решение описано в [ADR-005](adr/ADR-005-ai-integration.md).
 
-**База данных** — PostgreSQL, доступ через Prisma ([ADR-002](adr/ADR-002-data-storage.md)). Модель данных приведена в разделе 4.
+**База данных** — PostgreSQL ([ADR-002](adr/ADR-002-data-storage.md)). Доступ через Prisma рассмотрен отдельно в [ADR-006](adr/ADR-006-data-access.md). Модель данных приведена в разделе 4.
 
 ## 2. Технологический стек
 
@@ -88,10 +88,11 @@
 | ADR | Решение | Требования ЛР 1 |
 |---|---|---|
 | [ADR-001](adr/ADR-001-architecture-style.md) | Модульный монолит на NestJS и SPA на React | R-03, NFR-02, NFR-04 |
-| [ADR-002](adr/ADR-002-data-storage.md) | PostgreSQL и Prisma ORM | FR-03, FR-09, FR-11, NFR-02 |
+| [ADR-002](adr/ADR-002-data-storage.md) | PostgreSQL | FR-03, FR-09, FR-11, NFR-02 |
 | [ADR-003](adr/ADR-003-client-server-interaction.md) | REST/JSON, JWT в заголовке, валидация схемами zod | FR-01, FR-02, NFR-01 |
 | [ADR-004](adr/ADR-004-pricing-and-basket.md) | Снимки цен в своей БД, расчёт корзины на сервере | FR-11…FR-15, NFR-03, R-01, R-02 |
 | [ADR-005](adr/ADR-005-ai-integration.md) | ИИ за портом `AiAdvisor`, числа считает код | FR-17, R-04 |
+| [ADR-006](adr/ADR-006-data-access.md) | Доступ к PostgreSQL через Prisma ORM | FR-03, FR-09, FR-11 |
 
 ## 7. Прототип
 
