@@ -15,10 +15,12 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
   let app: INestApplication<App>;
   let token: string;
   const email = `e2e-${Date.now()}@fitnutrition.local`;
+  const date = new Date();
+  const birthDate = (date.getUTCFullYear() - 30) + date.toISOString().slice(4, 10).replace('-02-29', '-02-28');
   const profile = {
     name: 'Тест',
     sex: 'MALE',
-    age: 30,
+    birthDate,
     heightCm: 180,
     weightKg: 80,
     activityFactor: 1.55,
@@ -47,13 +49,15 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
   const auth = () => ({ Authorization: `Bearer ${token}` });
 
   it('rejects a short password with a field-level error (FR-01)', async () => {
-    const res = await api().post('/api/auth/register').send({ email, password: '123' }).expect(400);
+    const res = await api().post('/api/auth/register').send({ email, password: '123', birthDate }).expect(400);
     expect(res.body.fields).toContainEqual(expect.objectContaining({ field: 'password' }));
   });
 
   it('registers, rejects a duplicate email and logs in', async () => {
-    await api().post('/api/auth/register').send({ email, password: 'secret123' }).expect(201);
-    await api().post('/api/auth/register').send({ email, password: 'secret123' }).expect(409);
+    await api().post('/api/auth/register').send({ email, password: 'secret123' }).expect(400);
+    const registered = await api().post('/api/auth/register').send({ email, password: 'secret123', birthDate }).expect(201);
+    expect(registered.body.user.onboardingBirthDate).toBe(birthDate);
+    await api().post('/api/auth/register').send({ email, password: 'secret123', birthDate }).expect(409);
     const res = await api().post('/api/auth/login').send({ email, password: 'secret123' }).expect(200);
     token = res.body.accessToken;
   });
@@ -64,13 +68,16 @@ describe('Fit Nutrition Supply API (e2e, needs seeded Postgres)', () => {
   });
 
   it('rejects an out-of-range age naming the field (FR-02)', async () => {
-    const res = await api().put('/api/profile').set(auth()).send({ ...profile, age: 12 }).expect(400);
-    expect(res.body.fields[0].field).toBe('age');
+    const res = await api().put('/api/profile').set(auth()).send({ ...profile, birthDate: "2099-01-01" }).expect(400);
+    expect(res.body.fields[0].field).toBe('birthDate');
   });
 
   it('saves the profile and returns the FR-02 norm', async () => {
     const res = await api().put('/api/profile').set(auth()).send(profile).expect(200);
     expect(res.body.householdNorm.kcal).toBe(2345);
+    expect(res.body.members[0]).toMatchObject({ birthDate, age: 30 });
+    const me = await api().get("/api/auth/me").set(auth()).expect(200);
+    expect(me.body.onboardingBirthDate).toBeNull();
   });
 
   it('runs the main flow: plan → replace → shopping list → baskets → AI analysis', async () => {

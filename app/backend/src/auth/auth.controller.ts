@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { credentialsSchema, type Credentials } from './auth.schemas.js';
+import { credentialsSchema, registrationSchema, type Credentials, type RegistrationInput } from './auth.schemas.js';
 import { CurrentUserId, Public } from './auth.guard.js';
 
 @Controller('auth')
@@ -9,7 +9,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  register(@Body({ schema: credentialsSchema }) body: Credentials) {
+  register(@Body({ schema: registrationSchema }) body: RegistrationInput) {
     return this.auth.register(body);
   }
 

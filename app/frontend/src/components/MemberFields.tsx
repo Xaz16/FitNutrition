@@ -3,8 +3,7 @@ import type { Goal, MemberInput, Sex } from '../api/types';
 import { ACTIVITY_OPTIONS, GOAL_LABEL } from '../format';
 import { Field, NumberInput, fieldError } from './ui';
 
-export type MemberDraft = Omit<MemberInput, 'age' | 'heightCm' | 'weightKg'> & {
-  age: number | '';
+export type MemberDraft = Omit<MemberInput, 'heightCm' | 'weightKg'> & {
   heightCm: number | '';
   weightKg: number | '';
 };
@@ -12,7 +11,7 @@ export type MemberDraft = Omit<MemberInput, 'age' | 'heightCm' | 'weightKg'> & {
 export const emptyMember: MemberDraft = {
   name: '',
   sex: 'MALE',
-  age: '',
+  birthDate: '',
   heightCm: '',
   weightKg: '',
   activityFactor: 1.55,
@@ -24,7 +23,6 @@ export const emptyMember: MemberDraft = {
 export function toMemberInput(d: MemberDraft): MemberInput {
   return {
     ...d,
-    age: d.age === '' ? NaN : d.age,
     heightCm: d.heightCm === '' ? NaN : d.heightCm,
     weightKg: d.weightKg === '' ? NaN : d.weightKg,
   };
@@ -62,8 +60,8 @@ export function MemberFields({
             ))}
           </div>
         </Field>
-        <Field label="Возраст, лет" error={fieldError(error, 'age')}>
-          <NumberInput value={value.age} onChange={(v) => set('age', v)} min={14} max={100} />
+        <Field label="Дата рождения" error={fieldError(error, 'birthDate')}>
+          <input type="date" autoComplete="bday" value={value.birthDate} onChange={(e) => set('birthDate', e.target.value)} required />
         </Field>
         <Field label="Рост, см" error={fieldError(error, 'heightCm')}>
           <NumberInput value={value.heightCm} onChange={(v) => set('heightCm', v)} min={100} max={250} />

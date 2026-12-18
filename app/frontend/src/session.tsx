@@ -6,7 +6,7 @@ import type { AuthResponse, SessionUser } from './api/types';
 interface Session {
   user: SessionUser | null;
   ready: boolean;
-  signIn: (mode: 'login' | 'register', email: string, password: string) => Promise<SessionUser>;
+  signIn: (mode: 'login' | 'register', email: string, password: string, birthDate?: string) => Promise<SessionUser>;
   signOut: () => void;
   markProfileFilled: () => void;
 }
@@ -59,14 +59,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .finally(() => setReady(true));
   }, [signOut]);
 
-  const signIn = useCallback(async (mode: 'login' | 'register', email: string, password: string) => {
-    const result = await api<AuthResponse>(`/auth/${mode}`, { method: 'POST', body: { email, password } });
+  const signIn = useCallback(async (mode: 'login' | 'register', email: string, password: string, birthDate?: string) => {
+    const result = await api<AuthResponse>(`/auth/${mode}`, { method: 'POST', body: mode === "register" ? { email, password, birthDate } : { email, password } });
     tokenStore.set(result.accessToken);
     setUser(result.user);
     return result.user;
   }, []);
 
-  const markProfileFilled = useCallback(() => setUser((u) => (u ? { ...u, hasProfile: true } : u)), []);
+  const markProfileFilled = useCallback(() => setUser((u) => (u ? { ...u, hasProfile: true, onboardingBirthDate: null } : u)), []);
 
   const value = useMemo(() => ({ user, ready, signIn, signOut, markProfileFilled }), [user, ready, signIn, signOut, markProfileFilled]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

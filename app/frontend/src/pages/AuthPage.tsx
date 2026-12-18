@@ -8,6 +8,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
 
@@ -18,7 +19,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setPending(true);
     setError(null);
     try {
-      const signedIn = await signIn(mode, email, password);
+      const signedIn = await signIn(mode, email, password, birthDate);
       navigate(signedIn.hasProfile ? '/plans' : '/profile', { replace: true });
     } catch (err) {
       setError(err);
@@ -57,7 +58,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             required
           />
         </Field>
-        {error !== null && fieldError(error, 'email') === undefined && fieldError(error, 'password') === undefined && <ErrorNotice error={error} />}
+        {!isLogin && (
+          <Field label="Дата рождения" error={fieldError(error, 'birthDate')}>
+            <input type="date" autoComplete="bday" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
+          </Field>
+        )}
+        {error !== null && !['email', 'password', 'birthDate'].some((key) => fieldError(error, key)) && <ErrorNotice error={error} />}
         <button type="submit" className="btn btn--primary btn--block" disabled={pending}>
           {pending ? 'Подождите…' : isLogin ? 'Войти' : 'Зарегистрироваться'}
         </button>

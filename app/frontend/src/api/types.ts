@@ -7,6 +7,7 @@ export interface SessionUser {
   id: string;
   email: string;
   hasProfile: boolean;
+  onboardingBirthDate: string | null;
 }
 
 export interface AuthResponse {
@@ -24,7 +25,7 @@ export interface Norm {
 export interface MemberInput {
   name: string;
   sex: Sex;
-  age: number;
+  birthDate: string;
   heightCm: number;
   weightKg: number;
   activityFactor: number;
@@ -33,7 +34,9 @@ export interface MemberInput {
   excludedIngredientIds: number[];
 }
 
-export interface Member extends MemberInput {
+export interface Member extends Omit<MemberInput, "birthDate"> {
+  birthDate: string | null;
+  age: number;
   id: string;
   isOwner: boolean;
   norm: Norm;

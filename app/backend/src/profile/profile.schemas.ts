@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { birthDateSchema } from './birth-date.js';
 
 export const ACTIVITY_FACTORS = [1.2, 1.375, 1.55, 1.725, 1.9] as const;
 export const MAX_HOUSEHOLD_PROFILES = 6;
@@ -6,7 +7,7 @@ export const MAX_HOUSEHOLD_PROFILES = 6;
 export const memberSchema = z.object({
   name: z.string().trim().min(1, 'Укажите имя').max(60),
   sex: z.enum(['MALE', 'FEMALE'], 'Укажите пол'),
-  age: z.number('Укажите возраст').int().min(14, 'Возраст должен быть от 14 до 100 лет').max(100, 'Возраст должен быть от 14 до 100 лет'),
+  birthDate: birthDateSchema,
   heightCm: z.number('Укажите рост').int().min(100, 'Рост должен быть от 100 до 250 см').max(250, 'Рост должен быть от 100 до 250 см'),
   weightKg: z.number('Укажите вес').min(30, 'Вес должен быть от 30 до 300 кг').max(300, 'Вес должен быть от 30 до 300 кг'),
   activityFactor: z

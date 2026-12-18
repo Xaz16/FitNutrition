@@ -23,7 +23,7 @@ export function FamilyPage() {
   const open = (member: Member | null) => {
     add.reset();
     update.reset();
-    setEditing({ id: member?.id ?? null, draft: member ? { ...member } : emptyMember });
+    setEditing({ id: member?.id ?? null, draft: member ? { ...member, birthDate: member.birthDate ?? "" } : emptyMember });
   };
 
   const submit = (e: FormEvent) => {

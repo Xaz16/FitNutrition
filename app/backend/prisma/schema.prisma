@@ -52,6 +52,7 @@ model User {
   id               String            @id @default(uuid()) @db.Uuid
   email            String            @unique
   passwordHash     String
+  onboardingBirthDate DateTime? @db.Date
   failedLogins     Int               @default(0)
   firstFailedAt    DateTime?
   lockedUntil      DateTime?
@@ -77,7 +78,8 @@ model HouseholdMember {
   name           String
   isOwner        Boolean             @default(false)
   sex            Sex
-  age            Int
+  age            Int?
+  birthDate      DateTime? @db.Date
   heightCm       Int
   weightKg       Decimal             @db.Decimal(5, 1)
   activityFactor Decimal             @db.Decimal(4, 3)

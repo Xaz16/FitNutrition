@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, UnprocessableEntity
 import { PrismaService } from '../prisma/prisma.service.js';
 import { num } from '../common/decimal.js';
 import { dailyNorm, householdNorm, type BodyParameters } from '../domain/nutrition.js';
+import { ageOn, birthDateView, parseBirthDate } from './birth-date.js';
 import { MAX_HOUSEHOLD_PROFILES, type MemberInput, type ProfileInput } from './profile.schemas.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -9,9 +10,11 @@ const memberInclude = { allergens: true, exclusions: true } satisfies Prisma.Hou
 type MemberRow = Prisma.HouseholdMemberGetPayload<{ include: typeof memberInclude }>;
 
 export function toBody(m: MemberRow | Omit<MemberRow, 'allergens' | 'exclusions'>): BodyParameters {
+  const age = m.birthDate ? ageOn(m.birthDate) : m.age;
+  if (age === null) throw new Error('Профиль без даты рождения и прежнего возраста');
   return {
     sex: m.sex,
-    age: m.age,
+    age,
     heightCm: m.heightCm,
     weightKg: num(m.weightKg),
     activityFactor: num(m.activityFactor),
@@ -24,6 +27,7 @@ function memberView(m: MemberRow) {
     id: m.id,
     name: m.name,
     isOwner: m.isOwner,
+    birthDate: birthDateView(m.birthDate),
     ...toBody(m),
     allergens: m.allergens.map((a) => a.allergenCode),
     excludedIngredientIds: m.exclusions.map((e) => e.ingredientId),
@@ -75,6 +79,7 @@ export class ProfileService {
         await this.replaceMember(tx, owner.id, input);
       } else {
         await tx.householdMember.create({ data: { userId, isOwner: true, ...this.memberData(input) } });
+        await tx.user.update({ where: { id: userId }, data: { onboardingBirthDate: null } });
       }
     });
     if (owner && this.restrictionsChanged(owner, input)) {
@@ -129,7 +134,8 @@ export class ProfileService {
     return {
       name: input.name,
       sex: input.sex,
-      age: input.age,
+      age: null,
+      birthDate: parseBirthDate(input.birthDate),
       heightCm: input.heightCm,
       weightKg: input.weightKg,
       activityFactor: input.activityFactor,

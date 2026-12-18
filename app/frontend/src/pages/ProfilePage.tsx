@@ -20,7 +20,7 @@ function draftsFrom(profile: Profile | null | undefined): { member: MemberDraft;
       ? {
           name: owner.name,
           sex: owner.sex,
-          age: owner.age,
+          birthDate: owner.birthDate ?? "",
           heightCm: owner.heightCm,
           weightKg: owner.weightKg,
           activityFactor: owner.activityFactor,
@@ -47,7 +47,10 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
   const { user, markProfileFilled } = useSession();
   const save = useSaveProfile();
   const initial = draftsFrom(profile);
-  const [member, setMember] = useState(initial.member);
+  const [member, setMember] = useState(() => ({
+    ...initial.member,
+    birthDate: initial.member.birthDate || user?.onboardingBirthDate || '',
+  }));
   const [settings, setSettings] = useState(initial.settings);
   const isOnboarding = !user?.hasProfile;
 
